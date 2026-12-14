@@ -1,7 +1,5 @@
 import { getNonDeletedElements } from "@excalidraw/element";
 
-import { isFrameLikeElement } from "@excalidraw/element";
-
 import { updateFrameMembershipOfSelectedElements } from "@excalidraw/element";
 
 import { KEYS, arrayToMap } from "@excalidraw/common";
@@ -46,9 +44,7 @@ export const alignActionsPredicate = (
       selectedElements,
       app.scene.getNonDeletedElementsMap(),
       appState as Readonly<AppState>,
-    ).length > 1 &&
-    // TODO enable aligning frames when implemented properly
-    !selectedElements.some((el) => isFrameLikeElement(el))
+    ).length > 1
   );
 };
 

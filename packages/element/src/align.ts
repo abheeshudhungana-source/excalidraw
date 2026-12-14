@@ -1,8 +1,10 @@
 import { updateBoundElements } from "./binding";
 import { getCommonBoundingBox } from "./bounds";
+import { getFrameChildren } from "./frameChildren";
 import { getSelectedElementsByGroup } from "./groups";
 
 import { getNonDeletedElements } from "./sceneElements";
+import { isFrameLikeElement } from "./typeChecks";
 
 import type { RenderEnvironment } from "./renderEnvironment";
 import type { Scene } from "./Scene";
@@ -26,12 +28,20 @@ export const alignElements = (
   /** measures the labels of the bound arrows the alignment moves */
   renderEnvironment?: RenderEnvironment,
 ): NonDeletedExcalidrawElement[] => {
+  const selectedFrameIds = new Set(
+    selectedElements.filter(isFrameLikeElement).map((frame) => frame.id),
+  );
+  // an element whose frame is selected as well moves together with that frame
+  const alignableElements = selectedElements.filter(
+    (element) => !element.frameId || !selectedFrameIds.has(element.frameId),
+  );
+
   const groups = getSelectedElementsByGroup(
-    selectedElements,
+    alignableElements,
     scene.getNonDeletedElementsMap(),
     appState,
   ).map(getNonDeletedElements); // Nothing to align on deleted elements
-  const selectionBoundingBox = getCommonBoundingBox(selectedElements);
+  const selectionBoundingBox = getCommonBoundingBox(alignableElements);
 
   return groups.flatMap((group) => {
     const translation = calculateTranslation(
@@ -39,7 +49,16 @@ export const alignElements = (
       selectionBoundingBox,
       alignment,
     );
-    return group.map((element) => {
+
+    // aligning a frame carries the elements inside it along, like dragging it
+    const frameChildren = group
+      .filter(isFrameLikeElement)
+      .flatMap((frame) =>
+        getFrameChildren(scene.getNonDeletedElementsMap(), frame.id),
+      ) as NonDeletedExcalidrawElement[];
+    const elementsToMove = [...group, ...frameChildren];
+
+    return elementsToMove.map((element) => {
       // update element
       const updatedEle = scene.mutateElement(element, {
         x: element.x + translation.x,
@@ -48,7 +67,7 @@ export const alignElements = (
 
       // update bound elements
       updateBoundElements(element, scene, {
-        simultaneouslyUpdated: group,
+        simultaneouslyUpdated: elementsToMove,
         renderEnvironment,
       });
       return updatedEle;

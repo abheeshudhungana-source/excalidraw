@@ -1,5 +1,6 @@
 import { KEYS } from "@excalidraw/common";
 
+import { alignActionsPredicate } from "../../actions/actionAlign";
 import {
   actionAlignVerticallyCentered,
   actionAlignHorizontallyCentered,
@@ -14,6 +15,8 @@ import { Excalidraw } from "../../index";
 import { API } from "../helpers/api";
 import { UI, Pointer, Keyboard } from "../helpers/ui";
 import { act, unmountComponent, render } from "../test-utils";
+
+const { h } = window;
 
 const mouse = new Pointer("mouse");
 
@@ -712,5 +715,110 @@ describe("aligning", () => {
 
     expect(API.getElement(boundText).x).toEqual(20);
     expect(API.getElement(boundText).y).toEqual(140);
+  });
+  describe("frames", () => {
+    const createTwoFramesWithChildren = () => {
+      const frameA = API.createElement({
+        type: "frame",
+        id: "frame-a",
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 200,
+      });
+      const childA = API.createElement({
+        type: "rectangle",
+        id: "child-a",
+        x: 20,
+        y: 20,
+        width: 50,
+        height: 50,
+        frameId: frameA.id,
+      });
+      const frameB = API.createElement({
+        type: "frame",
+        id: "frame-b",
+        x: 300,
+        y: 100,
+        width: 200,
+        height: 200,
+      });
+      const childB = API.createElement({
+        type: "rectangle",
+        id: "child-b",
+        x: 320,
+        y: 120,
+        width: 50,
+        height: 50,
+        frameId: frameB.id,
+      });
+
+      API.setElements([frameA, childA, frameB, childB]);
+
+      return { frameA, childA, frameB, childB };
+    };
+
+    it("moves the contents of frames along when aligning frames to the top", () => {
+      const { frameA, childA, frameB, childB } = createTwoFramesWithChildren();
+      API.setSelectedElements([frameA, frameB]);
+
+      API.executeAction(actionAlignTop);
+
+      expect(API.getElement(frameA).y).toEqual(0);
+      expect(API.getElement(childA).y).toEqual(20);
+
+      expect(API.getElement(frameB).y).toEqual(0);
+      expect(API.getElement(childB).y).toEqual(20);
+    });
+
+    it("moves the contents of frames along when aligning frames to the left", () => {
+      const { frameA, childA, frameB, childB } = createTwoFramesWithChildren();
+      API.setSelectedElements([frameA, frameB]);
+
+      API.executeAction(actionAlignLeft);
+
+      expect(API.getElement(frameA).x).toEqual(0);
+      expect(API.getElement(childA).x).toEqual(20);
+
+      expect(API.getElement(frameB).x).toEqual(0);
+      expect(API.getElement(childB).x).toEqual(20);
+    });
+
+    it("moves a frame's contents only once if both are selected", () => {
+      const { frameA, frameB, childB } = createTwoFramesWithChildren();
+      API.setSelectedElements([frameA, frameB, childB]);
+
+      API.executeAction(actionAlignTop);
+
+      expect(API.getElement(frameB).y).toEqual(0);
+      expect(API.getElement(childB).y).toEqual(20);
+    });
+
+    it("aligns a frame with a regular element", () => {
+      const { frameB, childB } = createTwoFramesWithChildren();
+      const rectangle = API.createElement({
+        type: "rectangle",
+        id: "standalone-rectangle",
+        x: 600,
+        y: 0,
+        width: 50,
+        height: 50,
+      });
+      API.setElements([...h.elements, rectangle]);
+      API.setSelectedElements([frameB, rectangle]);
+
+      API.executeAction(actionAlignTop);
+
+      expect(API.getElement(rectangle).y).toEqual(0);
+      expect(API.getElement(frameB).y).toEqual(0);
+      expect(API.getElement(childB).y).toEqual(20);
+    });
+
+    it("shows the align actions when frames are selected", () => {
+      const { frameA, frameB } = createTwoFramesWithChildren();
+      API.setSelectedElements([frameA, frameB]);
+
+      expect(alignActionsPredicate(h.state, h.app)).toBe(true);
+    });
   });
 });
