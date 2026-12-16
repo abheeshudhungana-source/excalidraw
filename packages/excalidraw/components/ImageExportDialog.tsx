@@ -90,6 +90,9 @@ const ImageExportModal = ({
     appStateSnapshot.exportWithAttribution,
   );
   const attributionLabel = getExportAttributionLabel();
+  // Shown after the user turns the badge off in this dialog: a gentle nudge
+  // to keep it on, never a block (the client wants the badge removable).
+  const [showKeepBadgeReminder, setShowKeepBadgeReminder] = useState(false);
   const [exportScale, setExportScale] = useState(appStateSnapshot.exportScale);
 
   const previewRef = useRef<HTMLDivElement>(null);
@@ -284,6 +287,7 @@ const ImageExportModal = ({
             checked={exportWithAttribution}
             onChange={(checked) => {
               setExportWithAttribution(checked);
+              setShowKeepBadgeReminder(!checked);
               actionManager.executeAction(
                 actionChangeExportWithAttribution,
                 "ui",
@@ -292,6 +296,29 @@ const ImageExportModal = ({
             }}
           />
         </ExportSetting>
+        {showKeepBadgeReminder && (
+          <div
+            className="ImageExportModal__settings__keepBadgeReminder"
+            role="status"
+          >
+            <span>{t("imageExportDialog.keepBadgeReminder.text")}</span>
+            <button
+              type="button"
+              className="ImageExportModal__settings__keepBadgeReminder__button"
+              onClick={() => {
+                setExportWithAttribution(true);
+                setShowKeepBadgeReminder(false);
+                actionManager.executeAction(
+                  actionChangeExportWithAttribution,
+                  "ui",
+                  true,
+                );
+              }}
+            >
+              {t("imageExportDialog.keepBadgeReminder.button")}
+            </button>
+          </div>
+        )}
         <ExportSetting
           label={t("imageExportDialog.label.embedScene")}
           tooltip={t("imageExportDialog.tooltip.embedScene")}
