@@ -322,9 +322,7 @@ describe("export attribution badge", () => {
       expect(write).toHaveBeenCalledTimes(1);
       expect(Object.keys(written[0])).toEqual(["image/png", "text/html"]);
       const html = await readBlob(await written[0]["text/html"]);
-      expect(html).toContain(
-        'href="https://excalidraw.com/"',
-      );
+      expect(html).toContain('href="https://excalidraw.com/"');
       expect(html).toContain('src="data:image/png;base64,');
       // sized at 1x even when exported at 2x
       expect(html).toContain('width="820" height="137"');
@@ -382,11 +380,88 @@ describe("badge placement (free corner inside the drawing)", () => {
     expect(result.height).toBeGreaterThan(400);
   });
 
+  it("moves to the top-right corner when both bottom corners are taken", () => {
+    const result = layout([[10, 200, 590, 390]]);
+    expect(result.placement).toBe("corner");
+    expect(result.x + result.badgeWidth).toBeCloseTo(590);
+    expect(result.y).toBeCloseTo(10);
+    expect(result.height).toBe(400);
+  });
+
+  it("moves to the top-left corner when only that corner is free", () => {
+    const result = layout([
+      [10, 200, 590, 390],
+      [300, 10, 590, 200],
+    ]);
+    expect(result.placement).toBe("corner");
+    expect(result.x).toBeCloseTo(10);
+    expect(result.y).toBeCloseTo(10);
+    expect(result.height).toBe(400);
+  });
+
   it("uses the strip when no shapes are passed (previous behaviour)", () => {
     expect(layout([]).placement).toBe("strip");
   });
 
   it("links to the plain excalidraw.com address with no tracking", () => {
     expect(getExportAttributionUrl("svg")).toBe("https://excalidraw.com/");
+  });
+
+  // a shape in the top-left and one in the bottom-right, leaving the
+  // bottom-left corner free
+  const createCornerScene = () => [
+    API.createElement({ type: "rectangle", x: 0, y: 0, width: 80, height: 80 }),
+    API.createElement({
+      type: "rectangle",
+      x: 520,
+      y: 320,
+      width: 80,
+      height: 80,
+    }),
+  ];
+
+  it("keeps the SVG badge a working link when it moves into a corner", async () => {
+    const elements = createCornerScene();
+    const withoutBadge = await exportToSvg({ elements, files: null });
+    const svg = await exportToSvg({
+      elements,
+      files: null,
+      exportWithAttribution: true,
+    });
+
+    const badge = getBadge(svg);
+    expect(badge).not.toBeNull();
+    expect(badge!.getAttribute("href")).toBe("https://excalidraw.com/");
+    expect(badge!.getAttribute("target")).toBe("_blank");
+    expect(badge!.querySelector("title")?.textContent).toBe(
+      "Generated through Excalidraw",
+    );
+    expect(getBadgeText(svg)!.textContent).toBe(EXPORT_ATTRIBUTION_TEXT);
+
+    // inside the drawing: the export does not grow and the badge sits within it,
+    // on the left (bottom-right is taken)
+    const width = Number(withoutBadge.getAttribute("width"));
+    const height = Number(withoutBadge.getAttribute("height"));
+    expect(Number(svg.getAttribute("width"))).toBe(width);
+    expect(Number(svg.getAttribute("height"))).toBe(height);
+    const textY = Number(getBadgeText(svg)!.getAttribute("y"));
+    const textX = Number(getBadgeText(svg)!.getAttribute("x"));
+    expect(textY).toBeLessThanOrEqual(height);
+    expect(textY).toBeGreaterThan(height / 2);
+    expect(textX).toBeLessThan(width / 2);
+  });
+
+  it("draws the PNG badge in the corner without growing the image", async () => {
+    const elements = createCornerScene();
+    const withoutBadge = await exportToCanvas({ elements, files: null });
+    const canvas = await exportToCanvas({
+      elements,
+      files: null,
+      exportWithAttribution: true,
+    });
+
+    expect(getFillTextCalls(canvas)).toContain(EXPORT_ATTRIBUTION_TEXT);
+    expect(canvas.width).toBe(withoutBadge.width);
+    expect(canvas.height).toBe(withoutBadge.height);
   });
 });
