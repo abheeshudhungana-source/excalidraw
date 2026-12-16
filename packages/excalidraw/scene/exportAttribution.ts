@@ -22,8 +22,11 @@ export const EXPORT_ATTRIBUTION_TEXT = "excalidraw.com";
 
 export type ExportAttributionFormat = "png" | "svg" | "clipboard";
 
-export const getExportAttributionUrl = (format: ExportAttributionFormat) =>
-  `https://excalidraw.com/?utm_source=excalidraw&utm_medium=export&utm_content=${format}`;
+export const EXPORT_ATTRIBUTION_HOVER_TEXT = "Generated through Excalidraw";
+
+// plain address, no tracking parameters (team test variant)
+export const getExportAttributionUrl = (_format: ExportAttributionFormat) =>
+  "https://excalidraw.com/";
 
 /** Excalidraw logo mark (pencil), drawn in a 40×40 box */
 export const EXCALIDRAW_LOGO_ICON_VIEWBOX = 40;
@@ -54,7 +57,18 @@ export type ExportAttributionLayout = {
   fontSize: number;
   font: FontString;
   logoSize: number;
+  /** "corner": inside the drawing area, in a corner free of shapes;
+   *  "strip": in a strip added below the drawing (no free corner) */
+  placement: "corner" | "strip";
 };
+
+/** an occupied area in export coordinates: [x1, y1, x2, y2] */
+export type ExportAttributionObstacle = readonly [number, number, number, number];
+
+const overlaps = (
+  a: ExportAttributionObstacle,
+  b: ExportAttributionObstacle,
+) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 export const getExportAttributionFontSize = (
   contentWidth: number,
@@ -84,10 +98,15 @@ export const layoutExportAttribution = ({
   width,
   height,
   exportPadding,
+  obstacles = [],
 }: {
   width: number;
   height: number;
   exportPadding: number;
+  /** element bounds in export coordinates; when given, the badge is placed
+   *  in a free corner inside the drawing so it can't be cropped off without
+   *  cutting into the drawing's own space */
+  obstacles?: readonly ExportAttributionObstacle[];
 }): ExportAttributionLayout => {
   const fontSize = getExportAttributionFontSize(
     width - exportPadding * 2,
@@ -104,6 +123,47 @@ export const layoutExportAttribution = ({
   const margin = Math.max(exportPadding, 8);
   const spacing = Math.round(fontSize * 0.35);
 
+  // try the corners inside the drawing area, bottom-right first
+  if (obstacles.length) {
+    const gap = Math.round(fontSize * 0.5);
+    const inset = Math.max(exportPadding, 8);
+    const left = inset;
+    const right = width - inset - badgeWidth;
+    const top = inset;
+    const bottom = height - inset - badgeHeight;
+    if (right >= left && bottom >= top) {
+      const corners: [number, number][] = [
+        [right, bottom],
+        [left, bottom],
+        [right, top],
+        [left, top],
+      ];
+      for (const [cx, cy] of corners) {
+        const box: ExportAttributionObstacle = [
+          cx - gap,
+          cy - gap,
+          cx + badgeWidth + gap,
+          cy + badgeHeight + gap,
+        ];
+        if (!obstacles.some((o) => overlaps(o, box))) {
+          return {
+            width,
+            height,
+            x: cx,
+            y: cy,
+            badgeWidth,
+            badgeHeight,
+            fontSize,
+            font,
+            logoSize,
+            placement: "corner",
+          };
+        }
+      }
+    }
+  }
+
+  // no free corner: fall back to a strip below the drawing
   const y = height - exportPadding + spacing;
   const nextWidth = Math.max(width, badgeWidth + margin * 2);
   const nextHeight = y + badgeHeight + margin;
@@ -118,6 +178,7 @@ export const layoutExportAttribution = ({
     fontSize,
     font,
     logoSize,
+    placement: "strip",
   };
 };
 
@@ -239,7 +300,7 @@ export const renderExportAttributionToSvg = (
   link.setAttribute("rel", "noopener noreferrer");
 
   const title = doc.createElementNS(SVG_NS, "title");
-  title.textContent = "Open excalidraw.com";
+  title.textContent = EXPORT_ATTRIBUTION_HOVER_TEXT;
   link.appendChild(title);
 
   const logoScale = layout.logoSize / EXCALIDRAW_LOGO_ICON_VIEWBOX;

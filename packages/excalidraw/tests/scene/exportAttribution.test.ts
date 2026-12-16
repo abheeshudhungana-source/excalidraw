@@ -20,6 +20,7 @@ import {
   EXPORT_ATTRIBUTION_TEXT,
   getExportAttributionFontSize,
   getExportAttributionUrl,
+  layoutExportAttribution,
 } from "../../scene/exportAttribution";
 import { API } from "../helpers/api";
 
@@ -80,7 +81,10 @@ describe("export attribution badge", () => {
       const badge = getBadge(svg);
       expect(badge).not.toBeNull();
       expect(badge!.getAttribute("href")).toBe(getExportAttributionUrl("svg"));
-      expect(badge!.getAttribute("href")).toContain("utm_medium=export");
+      expect(badge!.getAttribute("href")).toBe("https://excalidraw.com/");
+      expect(badge!.querySelector("title")?.textContent).toBe(
+        "Generated through Excalidraw",
+      );
       expect(badge!.getAttribute("target")).toBe("_blank");
       expect(badge!.getAttribute("rel")).toContain("noopener");
       expect(getBadgeText(svg)!.textContent).toBe(EXPORT_ATTRIBUTION_TEXT);
@@ -319,7 +323,7 @@ describe("export attribution badge", () => {
       expect(Object.keys(written[0])).toEqual(["image/png", "text/html"]);
       const html = await readBlob(await written[0]["text/html"]);
       expect(html).toContain(
-        'href="https://excalidraw.com/?utm_source=excalidraw&amp;utm_medium=export&amp;utm_content=clipboard"',
+        'href="https://excalidraw.com/"',
       );
       expect(html).toContain('src="data:image/png;base64,');
       // sized at 1x even when exported at 2x
@@ -343,5 +347,46 @@ describe("export attribution badge", () => {
       expect(Object.keys(written[0])).toEqual(["image/png"]);
       warn.mockRestore();
     });
+  });
+});
+
+describe("badge placement (free corner inside the drawing)", () => {
+  // these use the layout directly, so no font loading is involved
+  const layout = (obstacles: [number, number, number, number][]) =>
+    layoutExportAttribution({
+      width: 600,
+      height: 400,
+      exportPadding: 10,
+      obstacles,
+    });
+
+  it("goes in the bottom-right corner when it is free, without growing the export", () => {
+    const result = layout([[10, 10, 200, 150]]);
+    expect(result.placement).toBe("corner");
+    expect(result.width).toBe(600);
+    expect(result.height).toBe(400);
+    expect(result.x + result.badgeWidth).toBeCloseTo(590);
+    expect(result.y + result.badgeHeight).toBeCloseTo(390);
+  });
+
+  it("moves to the bottom-left corner when bottom-right is taken", () => {
+    const result = layout([[300, 250, 590, 390]]);
+    expect(result.placement).toBe("corner");
+    expect(result.x).toBeCloseTo(10);
+    expect(result.y + result.badgeHeight).toBeCloseTo(390);
+  });
+
+  it("falls back to a strip below the drawing when every corner is taken", () => {
+    const result = layout([[10, 10, 590, 390]]);
+    expect(result.placement).toBe("strip");
+    expect(result.height).toBeGreaterThan(400);
+  });
+
+  it("uses the strip when no shapes are passed (previous behaviour)", () => {
+    expect(layout([]).placement).toBe("strip");
+  });
+
+  it("links to the plain excalidraw.com address with no tracking", () => {
+    expect(getExportAttributionUrl("svg")).toBe("https://excalidraw.com/");
   });
 });

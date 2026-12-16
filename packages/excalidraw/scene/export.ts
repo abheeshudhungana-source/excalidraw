@@ -15,7 +15,11 @@ import {
   applyDarkModeFilter,
 } from "@excalidraw/common";
 
-import { getCommonBounds, getElementAbsoluteCoords } from "@excalidraw/element";
+import {
+  getCommonBounds,
+  getElementAbsoluteCoords,
+  getElementBounds,
+} from "@excalidraw/element";
 
 import {
   getInitializedImageElements,
@@ -60,6 +64,7 @@ import { renderSceneToSvg } from "../renderer/staticSvgScene";
 
 import {
   getExportAttributionFontElement,
+  type ExportAttributionObstacle,
   layoutExportAttribution,
   renderExportAttributionToCanvas,
   renderExportAttributionToSvg,
@@ -261,6 +266,12 @@ export const exportToCanvas = async (
         width: contentWidth,
         height: contentHeight,
         exportPadding,
+        obstacles: getAttributionObstacles(
+          elementsForRender,
+          minX,
+          minY,
+          exportPadding,
+        ),
       })
     : null;
   const width = attribution?.width ?? contentWidth;
@@ -322,6 +333,27 @@ export const exportToCanvas = async (
   }
 
   return canvas;
+};
+
+/** shapes' bounds in export coordinates, so the badge can avoid them */
+const getAttributionObstacles = (
+  elements: readonly NonDeletedExcalidrawElement[],
+  minX: number,
+  minY: number,
+  exportPadding: number,
+): ExportAttributionObstacle[] => {
+  const elementsMap = arrayToMap(elements);
+  return elements
+    .filter((element) => !isFrameLikeElement(element))
+    .map((element) => {
+      const [x1, y1, x2, y2] = getElementBounds(element, elementsMap);
+      return [
+        x1 - minX + exportPadding,
+        y1 - minY + exportPadding,
+        x2 - minX + exportPadding,
+        y2 - minY + exportPadding,
+      ] as const;
+    });
 };
 
 const createHTMLComment = (text: string) => {
@@ -396,6 +428,12 @@ export const exportToSvg = async (
         width: contentWidth,
         height: contentHeight,
         exportPadding,
+        obstacles: getAttributionObstacles(
+          elementsForRender,
+          minX,
+          minY,
+          exportPadding,
+        ),
       })
     : null;
   const width = attribution?.width ?? contentWidth;
