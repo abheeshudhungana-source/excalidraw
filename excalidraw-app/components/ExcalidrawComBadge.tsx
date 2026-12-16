@@ -4,9 +4,11 @@ import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 import {
   EXCALIDRAW_LOGO_ICON_PATH,
   EXCALIDRAW_LOGO_ICON_VIEWBOX,
-  EXPORT_ATTRIBUTION_TEXT,
 } from "@excalidraw/excalidraw/scene/exportAttribution";
 import { useLayoutEffect, useState } from "react";
+
+/** the in-app link names the site; exported images say "Generated in Excalidraw" */
+const CANVAS_BADGE_TEXT = "excalidraw.com";
 
 const CANVAS_BADGE_QUERY =
   "?utm_source=excalidraw&utm_medium=app&utm_content=canvasBadge";
@@ -35,7 +37,7 @@ export const ExcalidrawComBadge = () => {
       href={getExcalidrawComBadgeUrl(app.ownerWindow)}
       target="_blank"
       rel="noopener noreferrer"
-      title={`Open ${EXPORT_ATTRIBUTION_TEXT}`}
+      title={`Open ${CANVAS_BADGE_TEXT}`}
     >
       <svg
         viewBox={`0 0 ${EXCALIDRAW_LOGO_ICON_VIEWBOX} ${EXCALIDRAW_LOGO_ICON_VIEWBOX}`}
@@ -43,7 +45,7 @@ export const ExcalidrawComBadge = () => {
       >
         <path d={EXCALIDRAW_LOGO_ICON_PATH} fill="currentColor" />
       </svg>
-      <span>{EXPORT_ATTRIBUTION_TEXT}</span>
+      <span>{CANVAS_BADGE_TEXT}</span>
     </a>
   );
 };

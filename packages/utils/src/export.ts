@@ -38,7 +38,7 @@ type ExportOpts = {
     height: number,
   ) => { width: number; height: number; scale?: number };
   /**
-   * adds the "excalidraw.com" badge below the content
+   * adds the "Generated in Excalidraw" badge (free corner, else below)
    * (off unless explicitly requested)
    */
   exportWithAttribution?: boolean;

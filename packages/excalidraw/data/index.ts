@@ -30,10 +30,7 @@ import {
 import { t } from "../i18n";
 import { getSelectedElements, isSomeElementSelected } from "../scene";
 import { exportToCanvas, exportToSvg } from "../scene/export";
-import {
-  EXPORT_ATTRIBUTION_TEXT,
-  getExportAttributionUrl,
-} from "../scene/exportAttribution";
+import { getExportAttributionUrl } from "../scene/exportAttribution";
 
 import { canvasToBlob } from "./blob";
 import { fileSave } from "./filesystem";
@@ -209,7 +206,7 @@ export const exportCanvas = async (
         appState.exportWithAttribution
           ? {
               href: getExportAttributionUrl("clipboard"),
-              alt: `Diagram made with ${EXPORT_ATTRIBUTION_TEXT}`,
+              alt: "Diagram made with Excalidraw",
               canvas: tempCanvas,
               scale: appState.exportScale,
             }

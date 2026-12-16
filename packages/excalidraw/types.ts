@@ -442,7 +442,7 @@ export interface AppState {
 
   exportBackground: boolean;
   exportEmbedScene: boolean;
-  /** adds the "excalidraw.com" badge to image exports */
+  /** adds the "Generated in Excalidraw" badge to image exports */
   exportWithAttribution: boolean;
   exportWithDarkMode: boolean;
   exportScale: number;

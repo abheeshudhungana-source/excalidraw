@@ -213,7 +213,7 @@ export const exportToCanvas = async (
     exportPadding?: number;
     viewBackgroundColor: string;
     exportingFrame?: NonDeleted<ExcalidrawFrameLikeElement> | null;
-    /** adds the "excalidraw.com" badge below the content */
+    /** adds the "Generated in Excalidraw" badge (free corner, else below) */
     exportWithAttribution?: boolean;
   },
   createCanvas: (
@@ -383,7 +383,7 @@ export const exportToSvg = async (
     exportingFrame?: NonDeleted<ExcalidrawFrameLikeElement> | null;
     skipInliningFonts?: true;
     reuseImages?: boolean;
-    /** adds the clickable "excalidraw.com" badge below the content */
+    /** adds the clickable "Generated in Excalidraw" badge (free corner, else below) */
     exportWithAttribution?: boolean;
   },
 ): Promise<SVGSVGElement> => {

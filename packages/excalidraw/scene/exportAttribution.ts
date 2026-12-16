@@ -13,16 +13,17 @@ import { getLineWidth, newTextElement } from "@excalidraw/element";
 import type { FontString } from "@excalidraw/element/types";
 
 /**
- * "excalidraw.com" badge (logo + address) that can be added to image exports
- * (PNG, SVG, clipboard). It sits below the drawing, in the bottom-right
- * corner, and never covers any element. In SVG it is a real link.
+ * "Generated in Excalidraw" badge (logo + text) that can be added to image
+ * exports (PNG, SVG, clipboard). It sits in a free corner of the drawing, or
+ * in a strip below it when every corner is taken, and never covers any
+ * element. In SVG it is a real link to excalidraw.com.
  */
 
-export const EXPORT_ATTRIBUTION_TEXT = "excalidraw.com";
+export const EXPORT_ATTRIBUTION_TEXT = "Generated in Excalidraw";
 
 export type ExportAttributionFormat = "png" | "svg" | "clipboard";
 
-export const EXPORT_ATTRIBUTION_HOVER_TEXT = "Generated through Excalidraw";
+export const EXPORT_ATTRIBUTION_HOVER_TEXT = "Open in Excalidraw";
 
 // plain address, no tracking parameters (team test variant)
 export const getExportAttributionUrl = (_format: ExportAttributionFormat) =>
@@ -63,12 +64,15 @@ export type ExportAttributionLayout = {
 };
 
 /** an occupied area in export coordinates: [x1, y1, x2, y2] */
-export type ExportAttributionObstacle = readonly [number, number, number, number];
+export type ExportAttributionObstacle = readonly [
+  number,
+  number,
+  number,
+  number,
+];
 
-const overlaps = (
-  a: ExportAttributionObstacle,
-  b: ExportAttributionObstacle,
-) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const overlaps = (a: ExportAttributionObstacle, b: ExportAttributionObstacle) =>
+  a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 export const getExportAttributionFontSize = (
   contentWidth: number,

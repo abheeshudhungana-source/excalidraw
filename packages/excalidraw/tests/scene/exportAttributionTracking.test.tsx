@@ -7,6 +7,8 @@ import { actionChangeExportWithAttribution } from "../../actions/actionExport";
 import { API } from "../helpers/api";
 import { render, unmountComponent } from "../test-utils";
 
+import type { ExportedElements } from "../../data";
+
 const { h } = window;
 
 // Avni's KPI: share of exports that carry the badge. These tests check
@@ -14,6 +16,7 @@ const { h } = window;
 // was on, so the rate can be counted from the analytics dashboard.
 describe("attribution KPI tracking", () => {
   let saEvent: ReturnType<typeof vi.fn>;
+  let exported: ExportedElements;
 
   beforeEach(async () => {
     unmountComponent();
@@ -21,14 +24,16 @@ describe("attribution KPI tracking", () => {
     saEvent = vi.fn();
     window.sa_event = saEvent;
     await render(<Excalidraw />);
-    API.setElements([API.createElement({ type: "rectangle" })]);
-    API.setSelectedElements(h.elements);
+    const rectangle = API.createElement({ type: "rectangle" });
+    API.setElements([rectangle]);
+    API.setSelectedElements([rectangle]);
+    exported = [rectangle] as unknown as ExportedElements;
     saEvent.mockClear();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    delete window.sa_event;
+    window.sa_event = undefined as unknown as Function;
   });
 
   const lastEvent = () => {
@@ -46,7 +51,7 @@ describe("attribution KPI tracking", () => {
   it("sends a badge-on export event for an image export", async () => {
     API.setAppState({ exportWithAttribution: true });
     await h.app
-      .onExportImage("png", h.elements, { exportingFrame: null })
+      .onExportImage("png", exported, { exportingFrame: null })
       .catch(() => {});
     expect(lastEvent()).toMatchObject({
       category: "export",
@@ -58,7 +63,7 @@ describe("attribution KPI tracking", () => {
   it("sends a badge-off export event when the user turned the badge off", async () => {
     API.setAppState({ exportWithAttribution: false });
     await h.app
-      .onExportImage("svg", h.elements, { exportingFrame: null })
+      .onExportImage("svg", exported, { exportingFrame: null })
       .catch(() => {});
     expect(lastEvent()).toMatchObject({
       category: "export",
@@ -95,7 +100,7 @@ describe("attribution KPI tracking", () => {
   it("sends nothing when tracking is turned off for the build", async () => {
     vi.stubEnv("VITE_APP_ENABLE_TRACKING", "false");
     await h.app
-      .onExportImage("png", h.elements, { exportingFrame: null })
+      .onExportImage("png", exported, { exportingFrame: null })
       .catch(() => {});
     expect(saEvent).not.toHaveBeenCalled();
   });

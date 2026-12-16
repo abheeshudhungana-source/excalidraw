@@ -46,8 +46,8 @@ describe("export attribution badge", () => {
     expect(getDefaultAppState().exportWithAttribution).toBe(false);
   });
 
-  it("reads excalidraw.com", () => {
-    expect(EXPORT_ATTRIBUTION_TEXT).toBe("excalidraw.com");
+  it('reads "Generated in Excalidraw"', () => {
+    expect(EXPORT_ATTRIBUTION_TEXT).toBe("Generated in Excalidraw");
   });
 
   it("grows with large diagrams and stays within limits", () => {
@@ -83,7 +83,7 @@ describe("export attribution badge", () => {
       expect(badge!.getAttribute("href")).toBe(getExportAttributionUrl("svg"));
       expect(badge!.getAttribute("href")).toBe("https://excalidraw.com/");
       expect(badge!.querySelector("title")?.textContent).toBe(
-        "Generated through Excalidraw",
+        "Open in Excalidraw",
       );
       expect(badge!.getAttribute("target")).toBe("_blank");
       expect(badge!.getAttribute("rel")).toContain("noopener");
@@ -434,7 +434,7 @@ describe("badge placement (free corner inside the drawing)", () => {
     expect(badge!.getAttribute("href")).toBe("https://excalidraw.com/");
     expect(badge!.getAttribute("target")).toBe("_blank");
     expect(badge!.querySelector("title")?.textContent).toBe(
-      "Generated through Excalidraw",
+      "Open in Excalidraw",
     );
     expect(getBadgeText(svg)!.textContent).toBe(EXPORT_ATTRIBUTION_TEXT);
 
