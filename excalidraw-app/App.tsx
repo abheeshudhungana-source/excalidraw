@@ -123,6 +123,7 @@ import {
   importUsernameFromLocalStorage,
 } from "./data/localStorage";
 import { MobileExcalidrawComBadge } from "./components/ExcalidrawComBadge";
+import { WatermarkLedToggle } from "./components/WatermarkLedToggle";
 
 import { loadFilesFromFirebase } from "./data/firebase";
 import {
@@ -998,26 +999,35 @@ const ExcalidrawWrapper = () => {
         theme={editorTheme}
         onThemeChange={setAppTheme}
         renderTopRightUI={(isMobile) => {
-          if (isMobile || !collabAPI || isCollabDisabled) {
+          if (isMobile) {
             return null;
           }
 
+          const showCollab = !!collabAPI && !isCollabDisabled;
+
           return (
             <div className="excalidraw-ui-top-right">
-              {excalidrawAPI?.getEditorInterface().formFactor === "desktop" && (
-                <ExcalidrawPlusPromoBanner
-                  isSignedIn={isExcalidrawPlusSignedUser}
+              <WatermarkLedToggle />
+              {showCollab &&
+                excalidrawAPI?.getEditorInterface().formFactor ===
+                  "desktop" && (
+                  <ExcalidrawPlusPromoBanner
+                    isSignedIn={isExcalidrawPlusSignedUser}
+                  />
+                )}
+
+              {showCollab && collabError.message && (
+                <CollabError collabError={collabError} />
+              )}
+              {showCollab && (
+                <LiveCollaborationTrigger
+                  isCollaborating={isCollaborating}
+                  onSelect={() =>
+                    setShareDialogState({ isOpen: true, type: "share" })
+                  }
+                  editorInterface={editorInterface}
                 />
               )}
-
-              {collabError.message && <CollabError collabError={collabError} />}
-              <LiveCollaborationTrigger
-                isCollaborating={isCollaborating}
-                onSelect={() =>
-                  setShareDialogState({ isOpen: true, type: "share" })
-                }
-                editorInterface={editorInterface}
-              />
             </div>
           );
         }}
