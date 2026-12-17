@@ -687,6 +687,35 @@ const getCanvasSize = (
   return [minX, minY, width, height];
 };
 
+/**
+ * Where the export badge would sit for these elements, in scene coordinates,
+ * so the app can show the same badge on the board while the watermark is on.
+ */
+export const getSceneAttributionLayout = (
+  elements: readonly NonDeletedExcalidrawElement[],
+  exportPadding: number = DEFAULT_EXPORT_PADDING,
+) => {
+  if (!elements.length) {
+    return null;
+  }
+  const rootElements = getRootElements(elements);
+  const [minX, minY, width, height] = getCanvasSize(
+    rootElements,
+    exportPadding,
+  );
+  const layout = layoutExportAttribution({
+    width,
+    height,
+    exportPadding,
+    obstacles: getAttributionObstacles(elements, minX, minY, exportPadding),
+  });
+  return {
+    ...layout,
+    sceneX: minX - exportPadding + layout.x,
+    sceneY: minY - exportPadding + layout.y,
+  };
+};
+
 export const getExportSize = (
   elements: readonly NonDeletedExcalidrawElement[],
   exportPadding: number,

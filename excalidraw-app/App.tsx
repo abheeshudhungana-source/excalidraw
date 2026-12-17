@@ -123,6 +123,7 @@ import {
   importUsernameFromLocalStorage,
 } from "./data/localStorage";
 import { MobileExcalidrawComBadge } from "./components/ExcalidrawComBadge";
+import { BoardWatermark } from "./components/BoardWatermark";
 import { WatermarkLedToggle } from "./components/WatermarkLedToggle";
 
 import { loadFilesFromFirebase } from "./data/firebase";
@@ -1008,6 +1009,7 @@ const ExcalidrawWrapper = () => {
           return (
             <div className="excalidraw-ui-top-right">
               <WatermarkLedToggle />
+              <BoardWatermark />
               {showCollab &&
                 excalidrawAPI?.getEditorInterface().formFactor ===
                   "desktop" && (
