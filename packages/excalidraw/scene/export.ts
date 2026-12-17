@@ -764,6 +764,47 @@ const getCanvasSize = (
   return [minX, minY, width, height];
 };
 
+/**
+ * Where the export watermark would sit for these elements, in scene
+ * coordinates, so the app can show the same watermark on the board.
+ */
+export const getSceneWatermarkLayout = (
+  elements: readonly NonDeletedExcalidrawElement[],
+  style: "corner" | "center",
+  exportPadding: number = DEFAULT_EXPORT_PADDING,
+) => {
+  if (!elements.length) {
+    return null;
+  }
+  const [minX, minY, width, height] = getCanvasSize(
+    getRootElements(elements),
+    exportPadding,
+  );
+  const originX = minX - exportPadding;
+  const originY = minY - exportPadding;
+  if (style === "center") {
+    const layout = layoutCenterWatermark({ width, height, exportPadding });
+    return {
+      style: "center" as const,
+      layout,
+      sceneX: originX + layout.x,
+      sceneY: originY + layout.y,
+    };
+  }
+  const layout = layoutExportAttribution({
+    width,
+    height,
+    exportPadding,
+    obstacles: getAttributionObstacles(elements, minX, minY, exportPadding),
+  });
+  return {
+    style: "corner" as const,
+    layout,
+    sceneX: originX + layout.x,
+    sceneY: originY + layout.y,
+  };
+};
+
 export const getExportSize = (
   elements: readonly NonDeletedExcalidrawElement[],
   exportPadding: number,
