@@ -62,10 +62,11 @@ export const EXPORT_WATERMARK_STYLES: readonly ExportWatermarkStyle[] = [
 export const CENTER_WATERMARK_TEXT = "Excalidraw";
 
 /** the center watermark is much bigger, so it is drawn much fainter */
+// contrast against white: faint 1.08:1, medium 1.15:1, strong 1.23:1
 const CENTER_WATERMARK_OPACITY: Record<ExportWatermarkIntensity, number> = {
-  faint: 0.08,
-  medium: 0.14,
-  strong: 0.22,
+  faint: 0.06,
+  medium: 0.11,
+  strong: 0.16,
 };
 
 export const getCenterWatermarkOpacity = (

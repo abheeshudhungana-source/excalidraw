@@ -242,7 +242,7 @@ describe("export attribution badge", () => {
       )!;
       expect(link).not.toBeNull();
       expect(link.getAttribute("href")).toBe(getExportAttributionUrl("svg"));
-      expect(link.getAttribute("opacity")).toBe("0.08");
+      expect(link.getAttribute("opacity")).toBe("0.06");
       expect(link.querySelector("title")!.textContent).toBe(
         "Open in Excalidraw",
       );
@@ -284,9 +284,9 @@ describe("export attribution badge", () => {
           .getAttribute("opacity");
       };
 
-      expect(await opacityFor("faint")).toBe("0.08");
-      expect(await opacityFor("medium")).toBe("0.14");
-      expect(await opacityFor("strong")).toBe("0.22");
+      expect(await opacityFor("faint")).toBe("0.06");
+      expect(await opacityFor("medium")).toBe("0.11");
+      expect(await opacityFor("strong")).toBe("0.16");
     });
 
     it("widens tiny exports so the badge fits", async () => {
