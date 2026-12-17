@@ -1516,6 +1516,31 @@ export const getExportContentSize = ({
  * The exact pixel dimensions `exportToCanvas` produces at `scale` for content
  * measured by `getExportContentSize()`.
  */
+/**
+ * Where the export badge would sit for these elements, in scene coordinates,
+ * so the app can show the same badge on the board while the watermark is on.
+ */
+export const getSceneAttributionLayout = (
+  elements: readonly NonDeletedExcalidrawElement[],
+  padding: number = DEFAULT_EXPORT_PADDING,
+) => {
+  if (!elements.length) {
+    return null;
+  }
+  const [x, y, width, height] = getCanvasSize(getRootElements(elements));
+  const layout = layoutExportAttribution({
+    width: width + padding * 2,
+    height: height + padding * 2,
+    exportPadding: padding,
+    obstacles: getAttributionObstacles(elements, x, y, padding, null),
+  });
+  return {
+    ...layout,
+    sceneX: x - padding + layout.x,
+    sceneY: y - padding + layout.y,
+  };
+};
+
 export const getExportSize = (
   { width, height, padding }: ExportContentSize,
   scale: number,
