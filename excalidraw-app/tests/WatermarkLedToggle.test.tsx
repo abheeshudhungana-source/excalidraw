@@ -10,6 +10,7 @@ import { vi } from "vitest";
 
 import {
   WATERMARK_TOGGLE_HOVER_TEXT,
+  WATERMARK_TOGGLE_LINK_URL,
   WatermarkLedToggle,
 } from "../components/WatermarkLedToggle";
 
@@ -83,5 +84,33 @@ describe("WatermarkLedToggle (top-right of the board)", () => {
         label: expect.stringContaining("attribution:on"),
       }),
     );
+  });
+});
+
+describe("WatermarkLedToggle link to excalidraw.com", () => {
+  const link = () =>
+    document.querySelector<HTMLAnchorElement>(
+      '[data-testid="watermark-led-link"]',
+    );
+
+  beforeEach(async () => {
+    unmountComponent();
+    await render(
+      <Excalidraw renderTopRightUI={() => <WatermarkLedToggle />} />,
+    );
+  });
+
+  it("shows the link only while the watermark is on", async () => {
+    API.setAppState({ exportWithAttribution: true });
+    await waitFor(() => expect(link()).not.toBeNull());
+    expect(link()!.getAttribute("href")).toBe(WATERMARK_TOGGLE_LINK_URL);
+    expect(link()!.getAttribute("target")).toBe("_blank");
+    expect(link()!.getAttribute("rel")).toContain("noopener");
+
+    fireEvent.click(toggle());
+    await waitFor(() => expect(link()).toBeNull());
+
+    fireEvent.click(toggle());
+    await waitFor(() => expect(link()).not.toBeNull());
   });
 });

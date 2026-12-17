@@ -105,7 +105,10 @@ describe("BoardWatermark (watermark on the board)", () => {
     );
     addRectangle();
     await waitFor(() => expect(watermark()).not.toBeNull());
-    const layout = getSceneWatermarkLayout(h.elements, "corner")!;
+    const layout = getSceneWatermarkLayout(
+      h.app.scene.getNonDeletedElements(),
+      "corner",
+    )!;
     expect(parseFloat(watermark()!.style.left)).toBeCloseTo(
       (layout.sceneX + 30) * 2,
     );

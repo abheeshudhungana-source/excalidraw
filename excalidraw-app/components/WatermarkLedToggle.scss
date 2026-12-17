@@ -77,3 +77,43 @@
     }
   }
 }
+
+.excalidraw .watermark-led-panel {
+  display: inline-flex;
+  // link sits left of the switch, so the switch never moves when it appears
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+// shown only while the watermark is on
+.excalidraw .watermark-led-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 2px solid #3a3a3a;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #2b2b2b 0%, #161616 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.25);
+  color: #39ff6a;
+  text-shadow: 0 0 6px rgba(57, 255, 106, 0.6);
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: #555;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
