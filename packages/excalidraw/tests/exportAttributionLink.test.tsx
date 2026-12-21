@@ -6,9 +6,10 @@ import { act, fireEvent, render, waitFor } from "./test-utils";
 const { h } = window;
 
 const linkSwitch = () =>
-  document.querySelector<HTMLInputElement>(
-    '.ImageExportModal input[name="exportAttributionLink"]',
+  document.querySelector<HTMLButtonElement>(
+    '.ImageExportModal [data-testid="exportAttributionLink-led"]',
   );
+const isOn = () => linkSwitch()!.getAttribute("aria-checked") === "true";
 const linkNote = () =>
   document.querySelector('[data-testid="export-attribution-link-note"]');
 
@@ -36,19 +37,23 @@ describe("export dialog: link to excalidraw.com", () => {
     expect(linkNote()).toBeNull();
   });
 
-  it("shows a link switch and note while the credit is on", async () => {
+  it("shows a LED link switch and note while the credit is on", async () => {
     act(() => API.setAppState({ exportWithAttribution: true }));
     await openExportDialog();
 
+    // a retro LED switch labelled LINK, on by default
     expect(linkSwitch()).not.toBeNull();
-    expect(linkSwitch()!.checked).toBe(true);
+    expect(linkSwitch()!.getAttribute("role")).toBe("switch");
+    expect(isOn()).toBe(true);
+    expect(linkSwitch()!.textContent).toBe("LINKON");
     expect(linkNote()!.textContent).toContain("Exports link to excalidraw.com");
     expect(h.state.exportAttributionLink).toBe(true);
 
     // turning it off updates the app state and hides the note
     fireEvent.click(linkSwitch()!);
     await waitFor(() => expect(h.state.exportAttributionLink).toBe(false));
-    expect(linkSwitch()!.checked).toBe(false);
+    expect(isOn()).toBe(false);
+    expect(linkSwitch()!.textContent).toBe("LINKOFF");
     expect(linkNote()).toBeNull();
 
     // and back on

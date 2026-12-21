@@ -40,6 +40,7 @@ import { isSomeElementSelected } from "../scene";
 import { copyIcon, downloadIcon, helpIcon, share } from "./icons";
 import { Dialog } from "./Dialog";
 import { RadioGroup } from "./RadioGroup";
+import { LedSwitch } from "./LedSwitch";
 import { Switch } from "./Switch";
 import { Tooltip } from "./Tooltip";
 import { FilledButton } from "./FilledButton";
@@ -375,8 +376,10 @@ const ImageExportModal = ({
             tooltip={t("imageExportDialog.tooltip.attributionLink")}
             name="exportAttributionLink"
           >
-            <Switch
+            <LedSwitch
               name="exportAttributionLink"
+              label="LINK"
+              ariaLabel={t("imageExportDialog.label.attributionLink")}
               checked={attributionLink}
               onChange={(checked) => {
                 setAttributionLink(checked);
