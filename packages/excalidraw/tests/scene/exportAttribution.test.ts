@@ -50,8 +50,9 @@ describe("export attribution badge", () => {
     expect(getDefaultAppState().exportWithAttribution).toBe(false);
   });
 
-  it("reads Generated in Excalidraw on exports", () => {
-    expect(EXPORT_WATERMARK_TEXT).toBe("Generated in Excalidraw");
+  it("reads MADE WITH EXCALIDRAW on exports", () => {
+    expect(EXPORT_WATERMARK_TEXT).toBe("MADE WITH EXCALIDRAW");
+    expect(CENTER_WATERMARK_TEXT).toBe("MADE WITH EXCALIDRAW");
     // the always-visible badge in the app still shows the address
     expect(EXPORT_ATTRIBUTION_TEXT).toBe("excalidraw.com");
   });
@@ -229,8 +230,12 @@ describe("export attribution badge", () => {
         exportWithAttribution: true,
       });
 
-      // no corner badge; the export keeps its size
-      expect(svg.textContent).not.toContain(EXPORT_WATERMARK_TEXT);
+      // no corner badge (only the center mark); the export keeps its size
+      expect(
+        svg.querySelectorAll(
+          ".excalidraw-attribution:not(.excalidraw-attribution--center)",
+        ),
+      ).toHaveLength(0);
       expect(svg.getAttribute("width")).toBe(
         withoutWatermark.getAttribute("width"),
       );
@@ -510,8 +515,8 @@ describe("export attribution badge", () => {
       });
       const withoutWatermark = await exportToCanvas({ elements, files: null });
 
-      expect(getFillTextCalls(canvas)).toContain(CENTER_WATERMARK_TEXT);
-      expect(getFillTextCalls(canvas)).not.toContain(EXPORT_WATERMARK_TEXT);
+      // the center mark is drawn once, and no corner badge
+      expect(getFillTextCalls(canvas)).toEqual([CENTER_WATERMARK_TEXT]);
       expect(canvas.height).toBe(withoutWatermark.height);
     });
   });

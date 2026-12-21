@@ -14,7 +14,7 @@ import type { Bounds } from "@excalidraw/common";
 import type { FontString } from "@excalidraw/element/types";
 
 /**
- * "Generated in Excalidraw" badge (logo + text) that can be added to image
+ * "MADE WITH EXCALIDRAW" badge (logo + text) that can be added to image
  * exports (PNG, SVG, clipboard). It goes in an empty corner of the drawing
  * area, so cropping it out also trims the drawing, and never covers any
  * element. When no corner is free it sits below the drawing instead. In SVG
@@ -25,7 +25,10 @@ import type { FontString } from "@excalidraw/element/types";
 export const EXPORT_ATTRIBUTION_TEXT = "excalidraw.com";
 
 /** text of the badge added to exported images */
-export const EXPORT_WATERMARK_TEXT = "Generated in Excalidraw";
+/** the client asked for "Made with Excalidraw", in capitals */
+export const EXPORT_WATERMARK_TEXT = "MADE WITH EXCALIDRAW";
+/** sentence-case wording for captions, alt text and hidden notes */
+export const EXPORT_ATTRIBUTION_PHRASE = "Made with Excalidraw";
 
 /** tooltip shown when hovering the badge link (SVG and pasted images) */
 export const EXPORT_ATTRIBUTION_LINK_TITLE = "Open in Excalidraw";
@@ -62,7 +65,7 @@ export const EXPORT_WATERMARK_STYLES: readonly ExportWatermarkStyle[] = [
 ];
 
 /** text of the large watermark behind the drawing */
-export const CENTER_WATERMARK_TEXT = "Excalidraw";
+export const CENTER_WATERMARK_TEXT = "MADE WITH EXCALIDRAW";
 
 /** the center watermark is much bigger, so it is drawn much fainter */
 // contrast against white: faint 1.08:1, medium 1.15:1, strong 1.23:1
@@ -83,7 +86,7 @@ export type ExportAttributionFormat = "png" | "svg" | "clipboard" | "share";
 /** hidden note stored in SVG and PNG files while the link is on */
 export const EXPORT_ATTRIBUTION_NOTE_KEYWORD = "Source";
 export const getExportAttributionNote = (format: ExportAttributionFormat) =>
-  `Made with Excalidraw: ${getExportAttributionUrl(format)}`;
+  `${EXPORT_ATTRIBUTION_PHRASE}: ${getExportAttributionUrl(format)}`;
 
 export const getExportAttributionUrl = (format: ExportAttributionFormat) =>
   `https://excalidraw.com/?utm_source=excalidraw&utm_medium=export&utm_content=${format}`;

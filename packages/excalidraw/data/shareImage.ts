@@ -1,7 +1,7 @@
 import { MIME_TYPES } from "@excalidraw/common";
 
 import {
-  EXPORT_WATERMARK_TEXT,
+  EXPORT_ATTRIBUTION_PHRASE,
   getExportAttributionUrl,
 } from "../scene/exportAttribution";
 
@@ -33,7 +33,7 @@ export const canShareImageFiles = (): boolean => {
 /** caption shared with the image; none when the watermark is turned off */
 export const getShareImageText = (withAttribution: boolean) =>
   withAttribution
-    ? `${EXPORT_WATERMARK_TEXT}: ${getExportAttributionUrl("share")}`
+    ? `${EXPORT_ATTRIBUTION_PHRASE}: ${getExportAttributionUrl("share")}`
     : undefined;
 
 export const shareImageFile = async (

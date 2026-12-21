@@ -32,7 +32,7 @@ import { getSelectedElements, isSomeElementSelected } from "../scene";
 import { exportToCanvas, exportToSvg } from "../scene/export";
 import {
   EXPORT_ATTRIBUTION_LINK_TITLE,
-  EXPORT_WATERMARK_TEXT,
+  EXPORT_ATTRIBUTION_PHRASE,
   getExportAttributionUrl,
   getExportAttributionNote,
   EXPORT_ATTRIBUTION_NOTE_KEYWORD,
@@ -230,9 +230,9 @@ export const exportCanvas = async (
         appState.exportAttributionLink !== false
           ? {
               href: getExportAttributionUrl("clipboard"),
-              alt: `Diagram ${EXPORT_WATERMARK_TEXT.charAt(
+              alt: `Diagram ${EXPORT_ATTRIBUTION_PHRASE.charAt(
                 0,
-              ).toLowerCase()}${EXPORT_WATERMARK_TEXT.slice(1)}`,
+              ).toLowerCase()}${EXPORT_ATTRIBUTION_PHRASE.slice(1)}`,
               title: EXPORT_ATTRIBUTION_LINK_TITLE,
               canvas: tempCanvas,
               scale: appState.exportScale,

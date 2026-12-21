@@ -60,7 +60,7 @@ describe("share image", () => {
     expect(data.files[0].name).toBe("My diagram.png");
     expect(data.files[0].type).toBe("image/png");
     expect(data.text).toBe(
-      `Generated in Excalidraw: ${getExportAttributionUrl("share")}`,
+      `Made with Excalidraw: ${getExportAttributionUrl("share")}`,
     );
     expect(data.text).toContain("utm_content=share");
   });
