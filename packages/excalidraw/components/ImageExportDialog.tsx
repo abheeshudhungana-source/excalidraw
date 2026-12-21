@@ -19,6 +19,7 @@ import {
   actionChangeExportWithAttribution,
   actionChangeExportWatermarkIntensity,
   actionChangeExportWatermarkStyle,
+  actionChangeExportAttributionLink,
   actionChangeProjectName,
   getExportAttributionLabel,
 } from "../actions/actionExport";
@@ -101,6 +102,9 @@ const ImageExportModal = ({
   );
   const [watermarkStyle, setWatermarkStyle] = useState(
     appStateSnapshot.exportWatermarkStyle,
+  );
+  const [attributionLink, setAttributionLink] = useState(
+    appStateSnapshot.exportAttributionLink !== false,
   );
   const attributionLabel = getExportAttributionLabel();
   const [exportScale, setExportScale] = useState(appStateSnapshot.exportScale);
@@ -224,6 +228,15 @@ const ImageExportModal = ({
         <div className="ImageExportModal__preview__canvas" ref={previewRef}>
           {renderError && <ErrorCanvasPreview />}
         </div>
+        {exportWithAttribution && attributionLink && (
+          <div
+            className="ImageExportModal__preview__link"
+            data-testid="export-attribution-link-note"
+          >
+            <span aria-hidden="true">↗</span>{" "}
+            {t("imageExportDialog.attributionLinkNote")}
+          </div>
+        )}
         <div className="ImageExportModal__preview__filename">
           {!nativeFileSystemSupported && (
             <input
@@ -353,6 +366,26 @@ const ImageExportModal = ({
                 value: intensity,
                 label: t(`imageExportDialog.watermarkIntensity.${intensity}`),
               }))}
+            />
+          </ExportSetting>
+        )}
+        {exportWithAttribution && (
+          <ExportSetting
+            label={t("imageExportDialog.label.attributionLink")}
+            tooltip={t("imageExportDialog.tooltip.attributionLink")}
+            name="exportAttributionLink"
+          >
+            <Switch
+              name="exportAttributionLink"
+              checked={attributionLink}
+              onChange={(checked) => {
+                setAttributionLink(checked);
+                actionManager.executeAction(
+                  actionChangeExportAttributionLink,
+                  "ui",
+                  checked,
+                );
+              }}
             />
           </ExportSetting>
         )}

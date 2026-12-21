@@ -49,6 +49,7 @@ exports[`exportToSvg > with default arguments 1`] = `
   "editingTextElement": null,
   "elementsToHighlight": null,
   "errorMessage": null,
+  "exportAttributionLink": true,
   "exportBackground": true,
   "exportEmbedScene": false,
   "exportPadding": undefined,
