@@ -47,6 +47,11 @@ import {
   getNormalizedCanvasDimensions,
   snapScrollToDevicePixels,
 } from "./helpers";
+import {
+  areShapeWatermarksOn,
+  layoutShapeWatermarks,
+  renderShapeWatermarksToCanvas,
+} from "../scene/exportAttribution";
 
 import type {
   StaticCanvasRenderConfig,
@@ -520,6 +525,23 @@ const _renderStaticScene = ({
       console.error(error);
     }
   });
+
+  // per-shape watermarks, on top of each shape
+  if (areShapeWatermarksOn(appState)) {
+    const dark = appState.theme === THEME.DARK;
+    renderShapeWatermarksToCanvas(
+      context,
+      layoutShapeWatermarks(visibleElements),
+      {
+        scrollX: appState.scrollX,
+        scrollY: appState.scrollY,
+        intensity: appState.exportWatermarkIntensity,
+        exportWithDarkMode: dark,
+        exportBackground: !!appState.viewBackgroundColor,
+        viewBackgroundColor: appState.viewBackgroundColor,
+      },
+    );
+  }
 };
 
 /** throttled to animation framerate */

@@ -85,6 +85,7 @@ export type ActionName =
   | "changeExportWatermarkIntensity"
   | "changeExportWatermarkStyle"
   | "changeExportAttributionLink"
+  | "changeShapeWatermark"
   | "changeExportScale"
   | "saveToActiveFile"
   | "saveFileToDisk"

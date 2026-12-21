@@ -1,6 +1,6 @@
 import { KEYS, THEME } from "@excalidraw/common";
 
-import { CaptureUpdateAction } from "@excalidraw/element";
+import { CaptureUpdateAction, newElementWith } from "@excalidraw/element";
 
 import type { ExcalidrawElement, Theme } from "@excalidraw/element/types";
 
@@ -11,12 +11,18 @@ import { ProjectName } from "../components/ProjectName";
 import { Toast } from "../components/Toast";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
+import { LedSwitch } from "../components/LedSwitch";
 import { ExportIcon, questionCircle, saveAs } from "../components/icons";
 import { loadFromJSON, saveAsJSON } from "../data";
 import { isImageFileHandle } from "../data/blob";
 import { nativeFileSystemSupported } from "../data/filesystem";
 
 import { resaveAsImageWithScene } from "../data/resave";
+import { getTargetElements } from "../scene";
+import {
+  areShapeWatermarksOn,
+  canHaveShapeWatermark,
+} from "../scene/exportAttribution";
 
 import { hasOwnTranslation, t } from "../i18n";
 
@@ -216,6 +222,54 @@ export const actionChangeExportAttributionLink = register<
       appState: { ...appState, exportAttributionLink: value },
       captureUpdate: CaptureUpdateAction.EVENTUALLY,
     };
+  },
+});
+
+/** Turns the selected shapes' own watermark on or off (style "shapes"). */
+export const actionChangeShapeWatermark = register<boolean>({
+  name: "changeShapeWatermark",
+  label: "labels.shapeWatermark",
+  trackEvent: {
+    category: "element",
+    action: "shapeWatermark",
+    getLabelSuffix: (_appState, value) => `watermark:${value ? "on" : "off"}`,
+  },
+  perform: (elements, appState, value) => {
+    return {
+      elements: elements.map((el) =>
+        appState.selectedElementIds[el.id] && canHaveShapeWatermark(el)
+          ? newElementWith(el, {
+              customData: { ...el.customData, watermark: !!value },
+            })
+          : el,
+      ),
+      appState,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  PanelComponent: ({ elements, appState, updateData }) => {
+    if (!areShapeWatermarksOn(appState)) {
+      return null;
+    }
+    const targets = getTargetElements(elements, appState).filter(
+      canHaveShapeWatermark,
+    );
+    if (!targets.length) {
+      return null;
+    }
+    const isOn = targets.every((el) => el.customData?.watermark !== false);
+    return (
+      <fieldset>
+        <legend>{t("labels.shapeWatermark")}</legend>
+        <LedSwitch
+          name="shapeWatermark"
+          label="WATERMARK"
+          ariaLabel={t("labels.shapeWatermark")}
+          checked={isOn}
+          onChange={(value) => updateData(value)}
+        />
+      </fieldset>
+    );
   },
 });
 

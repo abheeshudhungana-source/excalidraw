@@ -217,6 +217,10 @@ export type StaticCanvasAppState = Readonly<
     suggestedBinding: AppState["suggestedBinding"];
     // Cropping
     croppingElementId: AppState["croppingElementId"];
+    // per-shape watermarks
+    exportWithAttribution?: AppState["exportWithAttribution"];
+    exportWatermarkStyle?: AppState["exportWatermarkStyle"];
+    exportWatermarkIntensity?: AppState["exportWatermarkIntensity"];
   }
 >;
 
@@ -450,7 +454,7 @@ export interface AppState {
   /** how strongly the export badge is drawn: faint, medium or strong */
   exportWatermarkIntensity: "faint" | "medium" | "strong";
   /** corner badge, or a large faint watermark behind the drawing */
-  exportWatermarkStyle: "corner" | "center";
+  exportWatermarkStyle: "corner" | "center" | "shapes";
   exportWithDarkMode: boolean;
   exportScale: number;
   currentItemStrokeColor: string;

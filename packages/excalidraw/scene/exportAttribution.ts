@@ -50,12 +50,15 @@ export const getWatermarkOpacity = (
  * "corner": the small badge in an empty corner (default).
  * "center": a large faint "Excalidraw" across the middle, drawn behind the
  * shapes so the drawing stays readable. No crop can remove it.
+ * "shapes": a small faint "Excalidraw" inside each shape (rectangles,
+ * diamonds, ellipses, images), which each shape can turn off.
  */
-export type ExportWatermarkStyle = "corner" | "center";
+export type ExportWatermarkStyle = "corner" | "center" | "shapes";
 
 export const EXPORT_WATERMARK_STYLES: readonly ExportWatermarkStyle[] = [
   "corner",
   "center",
+  "shapes",
 ];
 
 /** text of the large watermark behind the drawing */
@@ -564,4 +567,202 @@ export const renderCenterWatermarkToSvg = (
   link.appendChild(text);
 
   svgRoot.appendChild(link);
+};
+
+// ---------------------------------------------------------------------------
+// per-shape watermarks ("shapes" style)
+// ---------------------------------------------------------------------------
+
+/** shapes with an inside that can carry their own small mark */
+const SHAPE_WATERMARK_TYPES = new Set([
+  "rectangle",
+  "diamond",
+  "ellipse",
+  "image",
+  "embeddable",
+  "iframe",
+]);
+
+/** each shape's mark is smaller than the center one, so it is drawn darker */
+const SHAPE_WATERMARK_OPACITY: Record<ExportWatermarkIntensity, number> = {
+  faint: 0.15,
+  medium: 0.25,
+  strong: 0.35,
+};
+
+export const getShapeWatermarkOpacity = (
+  intensity: ExportWatermarkIntensity | undefined,
+) =>
+  SHAPE_WATERMARK_OPACITY[intensity ?? "faint"] ??
+  SHAPE_WATERMARK_OPACITY.faint;
+
+type ShapeWatermarkElement = {
+  type: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle: number;
+  isDeleted?: boolean;
+  customData?: Record<string, any>;
+};
+
+/** the shape can carry a mark (its type has an inside) */
+export const canHaveShapeWatermark = (element: { type: string }) =>
+  SHAPE_WATERMARK_TYPES.has(element.type);
+
+/** on by default; a shape opts out with customData.watermark === false */
+export const hasShapeWatermark = (element: ShapeWatermarkElement) =>
+  canHaveShapeWatermark(element) &&
+  !element.isDeleted &&
+  element.customData?.watermark !== false;
+
+/** per-shape marks are on: the credit is on and its style is "shapes" */
+export const areShapeWatermarksOn = (appState: {
+  exportWithAttribution?: boolean;
+  exportWatermarkStyle?: string;
+}) =>
+  !!appState.exportWithAttribution &&
+  appState.exportWatermarkStyle === "shapes";
+
+export type ShapeWatermarkLayout = {
+  /** centre of the shape, in scene coordinates */
+  cx: number;
+  cy: number;
+  angle: number;
+  fontSize: number;
+  font: FontString;
+};
+
+/** shapes too small for a readable mark are skipped */
+const SHAPE_WATERMARK_MIN_FONT_SIZE = 6;
+
+/**
+ * Sizes a shape's mark to fit well inside it (diamonds and ellipses have
+ * less room than rectangles), centred and turned with the shape.
+ */
+export const layoutShapeWatermark = (
+  element: ShapeWatermarkElement,
+): ShapeWatermarkLayout | null => {
+  const width = Math.abs(element.width);
+  const height = Math.abs(element.height);
+  const inner =
+    element.type === "diamond" ? 0.5 : element.type === "ellipse" ? 0.7 : 0.8;
+
+  const baseSize = 100;
+  const baseWidth =
+    getLineWidth(
+      CENTER_WATERMARK_TEXT,
+      getFontString({ fontFamily: FONT_FAMILY_ID, fontSize: baseSize }),
+    ) || baseSize * CENTER_WATERMARK_TEXT.length * 0.5;
+
+  const fontSize = Math.round(
+    Math.min((baseSize * width * inner) / baseWidth, height * inner * 0.45),
+  );
+  if (!(fontSize >= SHAPE_WATERMARK_MIN_FONT_SIZE)) {
+    return null;
+  }
+  return {
+    cx: element.x + element.width / 2,
+    cy: element.y + element.height / 2,
+    angle: element.angle,
+    fontSize,
+    font: getFontString({ fontFamily: FONT_FAMILY_ID, fontSize }),
+  };
+};
+
+export const layoutShapeWatermarks = (
+  elements: readonly ShapeWatermarkElement[],
+) =>
+  elements
+    .filter(hasShapeWatermark)
+    .map(layoutShapeWatermark)
+    .filter((layout): layout is ShapeWatermarkLayout => !!layout);
+
+/**
+ * Draws each shape's mark on a canvas whose context is already set up for
+ * scene coordinates (zoom applied); scrollX/scrollY move scene to canvas.
+ */
+export const renderShapeWatermarksToCanvas = (
+  context: CanvasRenderingContext2D,
+  layouts: readonly ShapeWatermarkLayout[],
+  opts: AttributionColorOptions & { scrollX: number; scrollY: number },
+) => {
+  if (!layouts.length) {
+    return;
+  }
+  const colors = getAttributionColors(opts);
+  context.save();
+  context.globalAlpha = getShapeWatermarkOpacity(opts.intensity);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = colors.logo;
+  for (const layout of layouts) {
+    context.save();
+    context.translate(layout.cx + opts.scrollX, layout.cy + opts.scrollY);
+    if (layout.angle) {
+      context.rotate(layout.angle);
+    }
+    context.font = layout.font;
+    context.fillText(CENTER_WATERMARK_TEXT, 0, 0);
+    context.restore();
+  }
+  context.restore();
+};
+
+/** Adds each shape's mark to an SVG, as a link while the link is on. */
+export const renderShapeWatermarksToSvg = (
+  svgRoot: SVGSVGElement,
+  layouts: readonly ShapeWatermarkLayout[],
+  opts: AttributionColorOptions & {
+    offsetX: number;
+    offsetY: number;
+    format: ExportAttributionFormat;
+    /** false draws the marks without the excalidraw.com link */
+    link?: boolean;
+  },
+) => {
+  const doc = svgRoot.ownerDocument;
+  const colors = getAttributionColors(opts);
+  const withLink = opts.link !== false;
+  const opacity = getShapeWatermarkOpacity(opts.intensity);
+
+  for (const layout of layouts) {
+    const node = doc.createElementNS(SVG_NS, withLink ? "a" : "g");
+    node.setAttribute(
+      "class",
+      "excalidraw-attribution excalidraw-attribution--shape",
+    );
+    if (withLink) {
+      node.setAttribute("href", getExportAttributionUrl(opts.format));
+      node.setAttribute("target", "_blank");
+      node.setAttribute("rel", "noopener noreferrer");
+      const title = doc.createElementNS(SVG_NS, "title");
+      title.textContent = EXPORT_ATTRIBUTION_LINK_TITLE;
+      node.appendChild(title);
+    }
+    node.setAttribute("opacity", `${opacity}`);
+    const x = layout.cx + opts.offsetX;
+    const y = layout.cy + opts.offsetY;
+    if (layout.angle) {
+      node.setAttribute(
+        "transform",
+        `rotate(${(layout.angle * 180) / Math.PI} ${x} ${y})`,
+      );
+    }
+    const text = doc.createElementNS(SVG_NS, "text");
+    text.setAttribute("x", `${x}`);
+    text.setAttribute("y", `${y}`);
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "central");
+    text.setAttribute(
+      "font-family",
+      getFontFamilyString({ fontFamily: FONT_FAMILY_ID }),
+    );
+    text.setAttribute("font-size", `${layout.fontSize}px`);
+    text.setAttribute("fill", colors.logo);
+    text.textContent = CENTER_WATERMARK_TEXT;
+    node.appendChild(text);
+    svgRoot.appendChild(node);
+  }
 };

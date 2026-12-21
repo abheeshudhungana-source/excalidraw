@@ -65,6 +65,8 @@ import {
   layoutExportAttribution,
   renderCenterWatermarkToCanvas,
   renderCenterWatermarkToSvg,
+  layoutShapeWatermarks,
+  renderShapeWatermarksToSvg,
   renderExportAttributionToCanvas,
   renderExportAttributionToSvg,
 } from "./exportAttribution";
@@ -297,7 +299,7 @@ export const exportToCanvas = async (
         })
       : null;
   const attribution =
-    exportWithAttribution && watermarkStyle !== "center"
+    exportWithAttribution && watermarkStyle === "corner"
       ? layoutExportAttribution({
           width: contentWidth,
           height: contentHeight,
@@ -339,6 +341,8 @@ export const exportToCanvas = async (
     scale,
     appState: {
       ...appState,
+      // per-shape marks follow this export's credit setting
+      exportWithAttribution,
       frameRendering,
       // with the center watermark, the drawing is rendered on a transparent
       // canvas first, so the watermark and background can go behind it
@@ -484,7 +488,7 @@ export const exportToSvg = async (
         })
       : null;
   const attribution =
-    exportWithAttribution && watermarkStyle !== "center"
+    exportWithAttribution && watermarkStyle === "corner"
       ? layoutExportAttribution({
           width: contentWidth,
           height: contentHeight,
@@ -498,6 +502,10 @@ export const exportToSvg = async (
           ),
         })
       : null;
+  const shapeWatermarks =
+    exportWithAttribution && watermarkStyle === "shapes"
+      ? layoutShapeWatermarks(elementsForRender)
+      : [];
   const width = attribution?.width ?? contentWidth;
   const height = attribution?.height ?? contentHeight;
 
@@ -603,6 +611,9 @@ export const exportToSvg = async (
         ...(centerWatermark
           ? [getCenterWatermarkFontElement(centerWatermark.fontSize)]
           : []),
+        ...shapeWatermarks
+          .slice(0, 1)
+          .map((layout) => getCenterWatermarkFontElement(layout.fontSize)),
       ])
     : [];
 
@@ -680,6 +691,19 @@ export const exportToSvg = async (
       theme: exportWithDarkMode ? THEME.DARK : THEME.LIGHT,
     },
   );
+
+  if (shapeWatermarks.length) {
+    renderShapeWatermarksToSvg(svgRoot, shapeWatermarks, {
+      offsetX,
+      offsetY,
+      exportWithDarkMode,
+      intensity: appState.exportWatermarkIntensity,
+      exportBackground: appState.exportBackground,
+      viewBackgroundColor,
+      format: "svg",
+      link: appState.exportAttributionLink !== false,
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // attribution badge

@@ -100,6 +100,9 @@ const getRelevantAppStateProps = (appState: AppState): StaticCanvasAppState => {
     currentHoveredFontFamily: appState.currentHoveredFontFamily,
     croppingElementId: appState.croppingElementId,
     suggestedBinding: appState.suggestedBinding,
+    exportWithAttribution: appState.exportWithAttribution,
+    exportWatermarkStyle: appState.exportWatermarkStyle,
+    exportWatermarkIntensity: appState.exportWatermarkIntensity,
   };
 
   return relevantAppStateProps;

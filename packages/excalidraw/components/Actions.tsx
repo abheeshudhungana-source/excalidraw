@@ -190,6 +190,8 @@ export const SelectedShapeActions = ({
 
       {predicates.opacity && renderAction("changeOpacity")}
 
+      {renderAction("changeShapeWatermark")}
+
       {predicates.layers && <LayersFieldset renderAction={renderAction} />}
 
       {predicates.align && (
@@ -296,6 +298,7 @@ const CombinedShapeProperties = ({
               {predicates.sloppiness && <>{renderAction("changeSloppiness")}</>}
               {predicates.roundness && renderAction("changeRoundness")}
               {predicates.opacity && renderAction("changeOpacity")}
+              {renderAction("changeShapeWatermark")}
             </div>
           </PropertiesPopover>
         )}

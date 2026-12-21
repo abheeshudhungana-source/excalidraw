@@ -42,10 +42,14 @@ export const BoardWatermark = () => {
   if (!exportWithAttribution || !container || !state) {
     return null;
   }
+  // per-shape marks are drawn on the canvas itself
+  if (state.exportWatermarkStyle === "shapes") {
+    return null;
+  }
 
   const watermark = getSceneWatermarkLayout(
     elements,
-    state.exportWatermarkStyle ?? "corner",
+    state.exportWatermarkStyle === "center" ? "center" : "corner",
   );
   if (!watermark) {
     return null;

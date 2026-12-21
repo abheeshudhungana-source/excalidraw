@@ -1,5 +1,6 @@
 {
   "labels": {
+    "shapeWatermark": "Watermark",
     "signUp": "Sign up",
     "signIn": "Sign in",
     "paste": "Paste",
@@ -553,7 +554,8 @@
     },
     "watermarkStyle": {
       "corner": "Corner",
-      "center": "Center"
+      "center": "Center",
+      "shapes": "Shapes"
     },
     "watermarkIntensity": {
       "faint": "Faint",
