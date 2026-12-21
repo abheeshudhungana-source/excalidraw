@@ -422,6 +422,8 @@ export const exportToSvg = async (
     exportWatermarkIntensity?: AppState["exportWatermarkIntensity"];
     /** corner badge (default) or a large faint watermark behind the drawing */
     exportWatermarkStyle?: AppState["exportWatermarkStyle"];
+    /** false keeps the mark but drops the excalidraw.com link */
+    exportAttributionLink?: AppState["exportAttributionLink"];
   },
   files: BinaryFiles | null,
   opts?: {
@@ -641,6 +643,7 @@ export const exportToSvg = async (
       exportBackground: appState.exportBackground,
       viewBackgroundColor,
       format: "svg",
+      link: appState.exportAttributionLink !== false,
     });
   }
 
@@ -689,6 +692,7 @@ export const exportToSvg = async (
       exportBackground: appState.exportBackground,
       viewBackgroundColor,
       format: "svg",
+      link: appState.exportAttributionLink !== false,
     });
   }
 

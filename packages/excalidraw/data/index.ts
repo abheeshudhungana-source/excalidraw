@@ -138,6 +138,7 @@ export const exportCanvas = async (
         exportEmbedScene: appState.exportEmbedScene && type === "svg",
         exportWatermarkIntensity: appState.exportWatermarkIntensity,
         exportWatermarkStyle: appState.exportWatermarkStyle,
+        exportAttributionLink: appState.exportAttributionLink,
       },
       files,
       {
@@ -210,7 +211,8 @@ export const exportCanvas = async (
         blob,
         // with the badge on, also copy a linked version so rich-text apps
         // paste an image that opens excalidraw.com
-        appState.exportWithAttribution
+        appState.exportWithAttribution &&
+          appState.exportAttributionLink !== false
           ? {
               href: getExportAttributionUrl("clipboard"),
               alt: `Diagram ${EXPORT_WATERMARK_TEXT.charAt(
@@ -244,7 +246,10 @@ export const exportCanvas = async (
       const blob = await canvasToBlob(tempCanvas);
       await shareImageFile(blob, {
         name,
-        withAttribution: appState.exportWithAttribution,
+        // the caption carries the link, so it follows the link switch
+        withAttribution:
+          appState.exportWithAttribution &&
+          appState.exportAttributionLink !== false,
       });
     } catch (error: any) {
       console.warn(error);

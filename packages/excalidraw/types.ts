@@ -444,6 +444,9 @@ export interface AppState {
   exportEmbedScene: boolean;
   /** adds the "excalidraw.com" badge to image exports */
   exportWithAttribution: boolean;
+  /** while the badge is on, also link exports to excalidraw.com (SVG,
+   * pasted images and share text); off keeps the mark without the link */
+  exportAttributionLink: boolean;
   /** how strongly the export badge is drawn: faint, medium or strong */
   exportWatermarkIntensity: "faint" | "medium" | "strong";
   /** corner badge, or a large faint watermark behind the drawing */

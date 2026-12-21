@@ -25,6 +25,7 @@ import {
   getExportAttributionUrl,
   layoutExportAttribution,
 } from "../../scene/exportAttribution";
+import { exportCanvas } from "../../data";
 import { API } from "../helpers/api";
 
 import type { AppState } from "../../types";
@@ -264,6 +265,69 @@ describe("export attribution badge", () => {
         children.indexOf(background),
       );
       expect(children.indexOf(link)).toBeLessThan(children.length - 1);
+    });
+
+    it("keeps the mark but drops the link when the link switch is off", async () => {
+      expect(getDefaultAppState().exportAttributionLink).toBe(true);
+      const elements = [createRectangle(400, 200)];
+
+      for (const style of ["corner", "center"] as const) {
+        const svg = await exportToSvg({
+          elements,
+          files: null,
+          appState: {
+            exportWatermarkStyle: style,
+            exportAttributionLink: false,
+          },
+          exportWithAttribution: true,
+        });
+        const mark = svg.querySelector(".excalidraw-attribution")!;
+        expect(mark).not.toBeNull();
+        expect(mark.tagName).toBe("g");
+        expect(mark.getAttribute("href")).toBeNull();
+        expect(mark.querySelector("title")).toBeNull();
+        expect(svg.querySelector("a")).toBeNull();
+        expect(svg.innerHTML).not.toContain("utm_source");
+      }
+    });
+
+    it("Copy as SVG follows the link switch", async () => {
+      // jsdom has no clipboard, so the copy falls back to execCommand with a
+      // textarea holding the SVG text
+      const copied: string[] = [];
+      (document as any).execCommand = () => {
+        const area = document.querySelector("textarea");
+        copied.push(area?.value ?? "");
+        return true;
+      };
+      try {
+        for (const exportAttributionLink of [true, false]) {
+          await exportCanvas(
+            "clipboard-svg",
+            [createRectangle(400, 200)] as any,
+            {
+              ...getDefaultAppState(),
+              exportWithAttribution: true,
+              exportWatermarkStyle: "center",
+              exportAttributionLink,
+            } as AppState,
+            {},
+            {
+              exportBackground: true,
+              viewBackgroundColor: "#ffffff",
+              exportingFrame: null,
+            },
+          );
+        }
+      } finally {
+        delete (document as any).execCommand;
+      }
+      expect(copied).toHaveLength(2);
+      expect(copied[0]).toContain(
+        getExportAttributionUrl("svg").replace(/&/g, "&amp;"),
+      );
+      expect(copied[1]).toContain("excalidraw-attribution--center");
+      expect(copied[1]).not.toContain("utm_source");
     });
 
     it("center style follows the watermark level", async () => {

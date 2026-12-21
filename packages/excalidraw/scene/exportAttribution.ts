@@ -351,17 +351,22 @@ export const renderExportAttributionToSvg = (
   layout: ExportAttributionLayout,
   opts: AttributionColorOptions & {
     format: ExportAttributionFormat;
+    /** false draws the mark without the excalidraw.com link */
+    link?: boolean;
   },
 ) => {
   const doc = svgRoot.ownerDocument;
   const colors = getAttributionColors(opts);
   const haloWidth = layout.fontSize * 0.3;
 
-  const link = doc.createElementNS(SVG_NS, "a");
+  const withLink = opts.link !== false;
+  const link = doc.createElementNS(SVG_NS, withLink ? "a" : "g");
   link.setAttribute("class", "excalidraw-attribution");
-  link.setAttribute("href", getExportAttributionUrl(opts.format));
-  link.setAttribute("target", "_blank");
-  link.setAttribute("rel", "noopener noreferrer");
+  if (withLink) {
+    link.setAttribute("href", getExportAttributionUrl(opts.format));
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+  }
   const opacity = getWatermarkOpacity(opts.intensity);
   if (opacity < 1) {
     link.setAttribute("opacity", `${opacity}`);
@@ -369,7 +374,9 @@ export const renderExportAttributionToSvg = (
 
   const title = doc.createElementNS(SVG_NS, "title");
   title.textContent = EXPORT_ATTRIBUTION_LINK_TITLE;
-  link.appendChild(title);
+  if (withLink) {
+    link.appendChild(title);
+  }
 
   const logoScale = layout.logoSize / EXCALIDRAW_LOGO_ICON_VIEWBOX;
   const logo = doc.createElementNS(SVG_NS, "path");
@@ -517,24 +524,31 @@ export const renderCenterWatermarkToSvg = (
   layout: CenterWatermarkLayout,
   opts: AttributionColorOptions & {
     format: ExportAttributionFormat;
+    /** false draws the mark without the excalidraw.com link */
+    link?: boolean;
   },
 ) => {
   const doc = svgRoot.ownerDocument;
   const colors = getAttributionColors(opts);
 
-  const link = doc.createElementNS(SVG_NS, "a");
+  const withLink = opts.link !== false;
+  const link = doc.createElementNS(SVG_NS, withLink ? "a" : "g");
   link.setAttribute(
     "class",
     "excalidraw-attribution excalidraw-attribution--center",
   );
-  link.setAttribute("href", getExportAttributionUrl(opts.format));
-  link.setAttribute("target", "_blank");
-  link.setAttribute("rel", "noopener noreferrer");
+  if (withLink) {
+    link.setAttribute("href", getExportAttributionUrl(opts.format));
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+  }
   link.setAttribute("opacity", `${getCenterWatermarkOpacity(opts.intensity)}`);
 
   const title = doc.createElementNS(SVG_NS, "title");
   title.textContent = EXPORT_ATTRIBUTION_LINK_TITLE;
-  link.appendChild(title);
+  if (withLink) {
+    link.appendChild(title);
+  }
 
   const text = doc.createElementNS(SVG_NS, "text");
   text.setAttribute("x", `${layout.x}`);
