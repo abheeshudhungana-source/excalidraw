@@ -229,7 +229,7 @@ const ImageExportModal = ({
         <div className="ImageExportModal__preview__canvas" ref={previewRef}>
           {renderError && <ErrorCanvasPreview />}
         </div>
-        {exportWithAttribution && attributionLink && (
+        {attributionLink && (
           <div
             className="ImageExportModal__preview__link"
             data-testid="export-attribution-link-note"
@@ -370,7 +370,8 @@ const ImageExportModal = ({
             />
           </ExportSetting>
         )}
-        {exportWithAttribution && (
+        {/* the link works with or without the watermark */}
+        {
           <ExportSetting
             label={t("imageExportDialog.label.attributionLink")}
             tooltip={t("imageExportDialog.tooltip.attributionLink")}
@@ -391,7 +392,7 @@ const ImageExportModal = ({
               }}
             />
           </ExportSetting>
-        )}
+        }
         <ExportSetting
           label={t("imageExportDialog.label.embedScene")}
           tooltip={t("imageExportDialog.tooltip.embedScene")}

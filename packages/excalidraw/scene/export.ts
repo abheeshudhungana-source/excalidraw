@@ -67,6 +67,7 @@ import {
   renderCenterWatermarkToSvg,
   layoutShapeWatermarks,
   renderShapeWatermarksToSvg,
+  getExportAttributionNote,
   renderExportAttributionToCanvas,
   renderExportAttributionToSvg,
 } from "./exportAttribution";
@@ -440,6 +441,8 @@ export const exportToSvg = async (
     reuseImages?: boolean;
     /** adds the clickable "excalidraw.com" badge below the content */
     exportWithAttribution?: boolean;
+    /** stores a hidden "Made with Excalidraw: excalidraw.com" note (<desc>) */
+    attributionNote?: boolean;
   },
 ): Promise<SVGSVGElement> => {
   const frameRendering = getFrameRenderingConfig(
@@ -532,6 +535,13 @@ export const exportToSvg = async (
   );
 
   svgRoot.appendChild(createHTMLComment("svg-source:excalidraw"));
+  if (opts?.attributionNote) {
+    // the link travels with the file even when no watermark is drawn
+    const desc = svgRoot.ownerDocument.createElementNS(SVG_NS, "desc");
+    desc.setAttribute("class", "excalidraw-attribution-note");
+    desc.textContent = getExportAttributionNote("svg");
+    svgRoot.appendChild(desc);
+  }
   svgRoot.appendChild(metadataElement);
   svgRoot.appendChild(defsElement);
 

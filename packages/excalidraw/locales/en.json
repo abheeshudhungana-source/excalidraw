@@ -543,7 +543,7 @@
     "tooltip": {
       "embedScene": "Scene data will be saved into the exported PNG/SVG file so that the scene can be restored from it.\nWill increase exported file size.",
       "attribution": "Excalidraw is free and open source. A small 'Generated in Excalidraw' mark in a corner of your image (or, with the Center style, a faint 'Excalidraw' behind your drawing) helps others find it. In SVG files and pasted images, it's a link.",
-      "attributionLink": "SVG files, pasted images and copies link to excalidraw.com. PNG files and screenshots are plain pictures, so they show the mark without a link."
+      "attributionLink": "Pasted images, copies and the SVG watermark link to excalidraw.com, with or without the watermark. SVG and PNG files also carry a hidden \"Made with Excalidraw\" note. PNG files and screenshots can't hold a clickable link."
     },
     "attributionLinkNote": "Exports link to excalidraw.com",
     "title": {

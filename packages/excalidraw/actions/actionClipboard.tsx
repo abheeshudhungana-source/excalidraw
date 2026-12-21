@@ -37,7 +37,6 @@ export const actionCopy = register<ClipboardEvent | null>({
       await copyToClipboard(elementsToCopy, app.files, event, {
         // with the watermark and its link on, plain copies carry the link too
         source:
-          appState.exportWithAttribution &&
           appState.exportAttributionLink !== false
             ? getExportAttributionUrl("clipboard")
             : undefined,

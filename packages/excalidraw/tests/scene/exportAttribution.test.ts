@@ -330,7 +330,7 @@ describe("export attribution badge", () => {
       expect(copied[1]).not.toContain("utm_source");
     });
 
-    it("plain copies carry the link while the watermark and link are on", async () => {
+    it("plain copies carry the link while the link is on, with or without the watermark", async () => {
       const copied: string[] = [];
       (document as any).execCommand = () => {
         copied.push(document.querySelector("textarea")?.value ?? "");
@@ -368,7 +368,7 @@ describe("export attribution badge", () => {
       );
       expect(on.source).toBe(getExportAttributionUrl("clipboard"));
       expect(linkOff.source).toBeUndefined();
-      expect(watermarkOff.source).toBeUndefined();
+      expect(watermarkOff.source).toBe(getExportAttributionUrl("clipboard"));
 
       // pasting the copy back still gives the shapes
       const pasted = await parseClipboard({

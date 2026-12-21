@@ -34,6 +34,8 @@ import {
   EXPORT_ATTRIBUTION_LINK_TITLE,
   EXPORT_WATERMARK_TEXT,
   getExportAttributionUrl,
+  getExportAttributionNote,
+  EXPORT_ATTRIBUTION_NOTE_KEYWORD,
 } from "../scene/exportAttribution";
 
 import { canvasToBlob } from "./blob";
@@ -144,6 +146,7 @@ export const exportCanvas = async (
       {
         exportingFrame,
         exportWithAttribution: appState.exportWithAttribution,
+        attributionNote: appState.exportAttributionLink !== false,
       },
     );
 
@@ -197,6 +200,19 @@ export const exportCanvas = async (
       );
     }
 
+    if (appState.exportAttributionLink !== false) {
+      // the link travels with the file even when no watermark is drawn
+      blob = blob.then((blob) =>
+        import("./image").then(({ encodePngTextNote }) =>
+          encodePngTextNote({
+            blob,
+            keyword: EXPORT_ATTRIBUTION_NOTE_KEYWORD,
+            text: getExportAttributionNote("png"),
+          }),
+        ),
+      );
+    }
+
     return fileSave(blob, {
       description: "Export to PNG",
       name,
@@ -209,10 +225,9 @@ export const exportCanvas = async (
       const blob = canvasToBlob(tempCanvas);
       await copyBlobToClipboardAsPng(
         blob,
-        // with the badge on, also copy a linked version so rich-text apps
-        // paste an image that opens excalidraw.com
-        appState.exportWithAttribution &&
-          appState.exportAttributionLink !== false
+        // with the link on (watermark or not), also copy a linked version so
+        // rich-text apps paste an image that opens excalidraw.com
+        appState.exportAttributionLink !== false
           ? {
               href: getExportAttributionUrl("clipboard"),
               alt: `Diagram ${EXPORT_WATERMARK_TEXT.charAt(
@@ -247,9 +262,7 @@ export const exportCanvas = async (
       await shareImageFile(blob, {
         name,
         // the caption carries the link, so it follows the link switch
-        withAttribution:
-          appState.exportWithAttribution &&
-          appState.exportAttributionLink !== false,
+        withAttribution: appState.exportAttributionLink !== false,
       });
     } catch (error: any) {
       console.warn(error);

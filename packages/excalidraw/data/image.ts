@@ -46,6 +46,22 @@ export const encodePngMetadata = async ({
   return new Blob([encodePng(chunks)], { type: MIME_TYPES.png });
 };
 
+/** Adds a plain text note (tEXt chunk) to a PNG, after any existing chunks. */
+export const encodePngTextNote = async ({
+  blob,
+  keyword,
+  text,
+}: {
+  blob: Blob;
+  keyword: string;
+  text: string;
+}) => {
+  const chunks = decodePng(new Uint8Array(await blobToArrayBuffer(blob)));
+  // before IEND, after the scene data so re-importing still finds that first
+  chunks.splice(-1, 0, tEXt.encode(keyword, text));
+  return new Blob([encodePng(chunks)], { type: MIME_TYPES.png });
+};
+
 export const decodePngMetadata = async (blob: Blob) => {
   const metadata = await getTEXtChunk(blob);
   if (metadata?.keyword === MIME_TYPES.excalidraw) {

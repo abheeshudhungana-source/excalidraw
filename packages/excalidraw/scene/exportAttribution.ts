@@ -80,6 +80,11 @@ export const getCenterWatermarkOpacity = (
 
 export type ExportAttributionFormat = "png" | "svg" | "clipboard" | "share";
 
+/** hidden note stored in SVG and PNG files while the link is on */
+export const EXPORT_ATTRIBUTION_NOTE_KEYWORD = "Source";
+export const getExportAttributionNote = (format: ExportAttributionFormat) =>
+  `Made with Excalidraw: ${getExportAttributionUrl(format)}`;
+
 export const getExportAttributionUrl = (format: ExportAttributionFormat) =>
   `https://excalidraw.com/?utm_source=excalidraw&utm_medium=export&utm_content=${format}`;
 

@@ -30,10 +30,14 @@ describe("export dialog: link to excalidraw.com", () => {
     await render(<Excalidraw />);
   });
 
-  it("is hidden while the credit is off", async () => {
+  it("stays available while the watermark is off", async () => {
     act(() => API.setAppState({ exportWithAttribution: false }));
     await openExportDialog();
-    expect(linkSwitch()).toBeNull();
+    expect(linkSwitch()).not.toBeNull();
+    expect(isOn()).toBe(true);
+    expect(linkNote()).not.toBeNull();
+    fireEvent.click(linkSwitch()!);
+    await waitFor(() => expect(h.state.exportAttributionLink).toBe(false));
     expect(linkNote()).toBeNull();
   });
 
