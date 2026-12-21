@@ -2,8 +2,8 @@ import { exportToCanvas, exportToSvg } from "@excalidraw/utils";
 
 import { applyDarkModeFilter } from "@excalidraw/common";
 
-import { actionCopyAsPng, actionCopyAsSvg } from "../../actions";
-import { copyBlobToClipboardAsPng } from "../../clipboard";
+import { actionCopy, actionCopyAsPng, actionCopyAsSvg } from "../../actions";
+import { copyBlobToClipboardAsPng, parseClipboard } from "../../clipboard";
 import {
   actionChangeExportWithAttribution,
   getExportAttributionLabel,
@@ -328,6 +328,55 @@ describe("export attribution badge", () => {
       );
       expect(copied[1]).toContain("excalidraw-attribution--center");
       expect(copied[1]).not.toContain("utm_source");
+    });
+
+    it("plain copies carry the link while the watermark and link are on", async () => {
+      const copied: string[] = [];
+      (document as any).execCommand = () => {
+        copied.push(document.querySelector("textarea")?.value ?? "");
+        return true;
+      };
+      const rect = createRectangle();
+      const app = {
+        scene: { getSelectedElements: () => [rect] },
+        files: {},
+      } as any;
+      try {
+        for (const [exportWithAttribution, exportAttributionLink] of [
+          [true, true],
+          [true, false],
+          [false, true],
+        ]) {
+          await actionCopy.perform(
+            [rect] as any,
+            {
+              ...getDefaultAppState(),
+              exportWithAttribution,
+              exportAttributionLink,
+            } as AppState,
+            null,
+            app,
+          );
+        }
+      } finally {
+        delete (document as any).execCommand;
+      }
+
+      expect(copied).toHaveLength(3);
+      const [on, linkOff, watermarkOff] = copied.map((text) =>
+        JSON.parse(text),
+      );
+      expect(on.source).toBe(getExportAttributionUrl("clipboard"));
+      expect(linkOff.source).toBeUndefined();
+      expect(watermarkOff.source).toBeUndefined();
+
+      // pasting the copy back still gives the shapes
+      const pasted = await parseClipboard({
+        getData: (type: string) => (type === "text/plain" ? copied[0] : null),
+        findByType: () => null,
+      } as any);
+      expect(pasted.elements).toHaveLength(1);
+      expect(pasted.elements![0].id).toBe(rect.id);
     });
 
     it("center style follows the watermark level", async () => {

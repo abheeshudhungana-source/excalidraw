@@ -16,6 +16,7 @@ import {
 import { DuplicateIcon, cutIcon, pngIcon, svgIcon } from "../components/icons";
 import { exportCanvas, prepareElementsForExport } from "../data/index";
 import { t } from "../i18n";
+import { getExportAttributionUrl } from "../scene/exportAttribution";
 
 import { actionDeleteSelected } from "./actionDeleteSelected";
 import { register } from "./register";
@@ -33,7 +34,14 @@ export const actionCopy = register<ClipboardEvent | null>({
     });
 
     try {
-      await copyToClipboard(elementsToCopy, app.files, event);
+      await copyToClipboard(elementsToCopy, app.files, event, {
+        // with the watermark and its link on, plain copies carry the link too
+        source:
+          appState.exportWithAttribution &&
+          appState.exportAttributionLink !== false
+            ? getExportAttributionUrl("clipboard")
+            : undefined,
+      });
     } catch (error: any) {
       return {
         captureUpdate: CaptureUpdateAction.EVENTUALLY,
