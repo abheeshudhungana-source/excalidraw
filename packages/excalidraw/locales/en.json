@@ -554,7 +554,6 @@
     },
     "watermarkStyle": {
       "corner": "Corner",
-      "center": "Center",
       "shapes": "Shapes"
     },
     "watermarkIntensity": {

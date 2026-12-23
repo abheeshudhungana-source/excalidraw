@@ -49,11 +49,11 @@ describe("BoardWatermark (watermark on the board)", () => {
     expect(watermark()).toBeNull();
   });
 
-  it("shows a saved Center style as the bottom-right mark", async () => {
+  it("shows a center style saved by an older build as the bottom-right mark", async () => {
     act(() =>
       h.setState({
         exportWithAttribution: true,
-        exportWatermarkStyle: "center",
+        exportWatermarkStyle: "center" as any,
         exportWatermarkIntensity: "strong",
       }),
     );
@@ -83,7 +83,7 @@ describe("BoardWatermark (watermark on the board)", () => {
     act(() =>
       h.setState({
         exportWithAttribution: true,
-        exportWatermarkStyle: "center",
+        exportWatermarkStyle: "corner",
       }),
     );
     addRectangle();
@@ -106,7 +106,6 @@ describe("BoardWatermark (watermark on the board)", () => {
     await waitFor(() => expect(watermark()).not.toBeNull());
     const layout = getSceneWatermarkLayout(
       h.app.scene.getNonDeletedElements(),
-      "corner",
     )!;
     expect(parseFloat(watermark()!.style.left)).toBeCloseTo(
       (layout.sceneX + 30) * 2,
@@ -119,7 +118,7 @@ describe("BoardWatermark (watermark on the board)", () => {
 
 describe("getSceneWatermarkLayout", () => {
   it("returns null with no elements", () => {
-    expect(getSceneWatermarkLayout([], "center")).toBeNull();
+    expect(getSceneWatermarkLayout([])).toBeNull();
   });
 
   it("puts the mark in the bottom-right corner of the drawing", () => {
@@ -139,7 +138,7 @@ describe("getSceneWatermarkLayout", () => {
         height: 100,
       }),
     ];
-    const result = getSceneWatermarkLayout(rects, "corner")!;
+    const result = getSceneWatermarkLayout(rects)!;
     if (result.style !== "corner") {
       throw new Error("expected the corner mark");
     }

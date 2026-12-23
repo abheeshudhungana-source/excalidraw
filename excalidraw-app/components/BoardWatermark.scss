@@ -4,9 +4,4 @@
   overflow: visible;
   pointer-events: none;
   user-select: none;
-
-  &--center {
-    transform: translateX(-50%);
-    white-space: nowrap;
-  }
 }

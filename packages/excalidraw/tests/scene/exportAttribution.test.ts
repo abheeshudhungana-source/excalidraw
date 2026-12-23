@@ -218,11 +218,11 @@ describe("export attribution badge", () => {
       expect(await opacityFor("strong")).toBeNull();
     });
 
-    it("only offers the bottom-right corner: a saved center or per-shape style falls back to it", async () => {
+    it("only offers the bottom-right corner: a center style saved by an older build, or a per-shape style, falls back to it", async () => {
       expect(getDefaultAppState().exportWatermarkStyle).toBe("corner");
       expect(EXPORT_WATERMARK_STYLES).toEqual(["corner"]);
 
-      for (const exportWatermarkStyle of ["center", "shapes"] as const) {
+      for (const exportWatermarkStyle of ["center", "shapes"] as any[]) {
         const svg = await exportToSvg({
           elements: [createRectangle(400, 200)],
           files: null,
@@ -238,12 +238,12 @@ describe("export attribution badge", () => {
       expect(getDefaultAppState().exportAttributionLink).toBe(true);
       const elements = [createRectangle(400, 200)];
 
-      for (const style of ["corner", "center"] as const) {
+      {
         const svg = await exportToSvg({
           elements,
           files: null,
           appState: {
-            exportWatermarkStyle: style,
+            exportWatermarkStyle: "corner",
             exportAttributionLink: false,
           },
           exportWithAttribution: true,
@@ -443,11 +443,11 @@ describe("export attribution badge", () => {
       expect(canvas.height).toBeGreaterThan(withoutBadge.height);
     });
 
-    it("draws a saved center style as the corner mark", async () => {
+    it("draws a center style saved by an older build as the corner mark", async () => {
       const canvas = await exportToCanvas({
         elements: [createRectangle()],
         files: null,
-        appState: { exportWatermarkStyle: "center" },
+        appState: { exportWatermarkStyle: "center" as any },
         exportWithAttribution: true,
       });
       expect(getFillTextCalls(canvas)).toEqual([EXPORT_WATERMARK_TEXT]);

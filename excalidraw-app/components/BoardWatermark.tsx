@@ -8,11 +8,9 @@ import {
 import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 import { getSceneWatermarkLayout } from "@excalidraw/excalidraw/scene/export";
 import {
-  CENTER_WATERMARK_TEXT,
   EXCALIDRAW_LOGO_ICON_PATH,
   EXCALIDRAW_LOGO_ICON_VIEWBOX,
   EXPORT_WATERMARK_TEXT,
-  getCenterWatermarkOpacity,
   getWatermarkOpacity,
   resolveExportWatermarkStyle,
 } from "@excalidraw/excalidraw/scene/exportAttribution";
@@ -25,8 +23,8 @@ const COLORS = {
 };
 
 /**
- * Shows the export watermark on the board while it is on, in the same
- * style, strength and spot it will have in the exported image.
+ * Shows the export watermark on the board while it is on, with the same
+ * strength and spot (the bottom-right corner) it will have in the export.
  */
 export const BoardWatermark = () => {
   const elements = useExcalidrawElements();
@@ -49,10 +47,7 @@ export const BoardWatermark = () => {
     return null;
   }
 
-  const watermark = getSceneWatermarkLayout(
-    elements,
-    style === "center" ? "center" : "corner",
-  );
+  const watermark = getSceneWatermarkLayout(elements);
   if (!watermark) {
     return null;
   }
@@ -63,35 +58,6 @@ export const BoardWatermark = () => {
     left: (x + state.scrollX) * zoom,
     top: (y + state.scrollY) * zoom,
   });
-
-  if (watermark.style === "center") {
-    const { layout } = watermark;
-    const fontSize = layout.fontSize * zoom;
-    // sceneY is the text baseline; lift the box so the baseline lands there
-    const position = toViewport(
-      watermark.sceneX,
-      watermark.sceneY - layout.fontSize,
-    );
-    return createPortal(
-      <div
-        className="board-watermark board-watermark--center"
-        data-testid="board-watermark"
-        data-style="center"
-        aria-hidden="true"
-        style={{
-          ...position,
-          fontFamily: layout.font.replace(/^[\d.]+px\s*/, ""),
-          fontSize,
-          lineHeight: `${fontSize}px`,
-          color: colors.logo,
-          opacity: getCenterWatermarkOpacity(state.exportWatermarkIntensity),
-        }}
-      >
-        {CENTER_WATERMARK_TEXT}
-      </div>,
-      container,
-    );
-  }
 
   const { layout } = watermark;
   const logoScale = layout.logoSize / EXCALIDRAW_LOGO_ICON_VIEWBOX;

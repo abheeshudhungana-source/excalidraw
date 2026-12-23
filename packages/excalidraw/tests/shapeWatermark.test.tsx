@@ -142,7 +142,7 @@ describe("per-shape watermark: style panel", () => {
       API.updateScene({ elements: [rect] });
       API.setAppState({
         exportWithAttribution: true,
-        exportWatermarkStyle: "center",
+        exportWatermarkStyle: "corner",
       });
       API.setSelectedElements([rect]);
     });
