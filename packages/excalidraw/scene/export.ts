@@ -70,6 +70,7 @@ import {
   getExportAttributionNote,
   renderExportAttributionToCanvas,
   renderExportAttributionToSvg,
+  resolveExportWatermarkStyle,
 } from "./exportAttribution";
 
 import type { RenderableElementsMap } from "./types";
@@ -290,7 +291,9 @@ export const exportToCanvas = async (
     exportPadding,
   );
 
-  const watermarkStyle = appState.exportWatermarkStyle ?? "corner";
+  const watermarkStyle = resolveExportWatermarkStyle(
+    appState.exportWatermarkStyle,
+  );
   const centerWatermark =
     exportWithAttribution && watermarkStyle === "center"
       ? layoutCenterWatermark({
@@ -481,7 +484,9 @@ export const exportToSvg = async (
     // loaded so the badge text is measured with the right font
     await loadExportAttributionFont();
   }
-  const watermarkStyle = appState.exportWatermarkStyle ?? "corner";
+  const watermarkStyle = resolveExportWatermarkStyle(
+    appState.exportWatermarkStyle,
+  );
   const centerWatermark =
     exportWithAttribution && watermarkStyle === "center"
       ? layoutCenterWatermark({

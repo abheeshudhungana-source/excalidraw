@@ -20,7 +20,7 @@ import {
   EXPORT_ATTRIBUTION_LINK_TITLE,
   EXPORT_ATTRIBUTION_TEXT,
   EXPORT_WATERMARK_TEXT,
-  CENTER_WATERMARK_TEXT,
+  EXPORT_WATERMARK_STYLES,
   getExportAttributionFontSize,
   getExportAttributionUrl,
   layoutExportAttribution,
@@ -52,7 +52,6 @@ describe("export attribution badge", () => {
 
   it("reads MADE WITH EXCALIDRAW on exports", () => {
     expect(EXPORT_WATERMARK_TEXT).toBe("MADE WITH EXCALIDRAW");
-    expect(CENTER_WATERMARK_TEXT).toBe("MADE WITH EXCALIDRAW");
     // the always-visible badge in the app still shows the address
     expect(EXPORT_ATTRIBUTION_TEXT).toBe("excalidraw.com");
   });
@@ -92,7 +91,8 @@ describe("export attribution badge", () => {
       expect(badge!.getAttribute("target")).toBe("_blank");
       expect(badge!.getAttribute("rel")).toContain("noopener");
       expect(getBadgeText(svg)!.textContent).toBe(EXPORT_WATERMARK_TEXT);
-      expect(badge!.querySelector("path")).not.toBeNull();
+      // text only: the client asked for no logo
+      expect(badge!.querySelector("path")).toBeNull();
 
       // the export grows so the badge never covers the drawing
       const drawingBottom = Number(withoutBadge.getAttribute("height"));
@@ -102,8 +102,8 @@ describe("export attribution badge", () => {
       );
     });
 
-    it("goes in an empty corner of the drawing, without growing the export", async () => {
-      // shapes top-left and bottom-right leave the other two corners empty
+    it("goes in the bottom-right corner of the drawing, without growing the export", async () => {
+      // shapes top-left, top-right and bottom-left leave bottom-right empty
       const elements = [
         API.createElement({
           type: "rectangle",
@@ -115,6 +115,13 @@ describe("export attribution badge", () => {
         API.createElement({
           type: "rectangle",
           x: 400,
+          y: 0,
+          width: 100,
+          height: 100,
+        }),
+        API.createElement({
+          type: "rectangle",
+          x: 0,
           y: 200,
           width: 100,
           height: 100,
@@ -134,18 +141,19 @@ describe("export attribution badge", () => {
       expect(svg.getAttribute("height")).toBe(
         withoutBadge.getAttribute("height"),
       );
-      // bottom-right is taken, so it uses the bottom-left corner
-      // (the logo starts at the left padding, not on the right)
-      const logo = getBadge(svg)!.querySelector("path")!;
-      expect(logo.getAttribute("transform")).toMatch(/^translate\(10 /);
-      expect(Number(getBadgeText(svg)!.getAttribute("y"))).toBeGreaterThan(200);
+      // right-aligned to the right padding, near the bottom
+      const text = getBadgeText(svg)!;
+      expect(Number(text.getAttribute("x"))).toBe(
+        Number(svg.getAttribute("width")) - 10,
+      );
+      expect(text.getAttribute("text-anchor")).toBe("end");
+      expect(Number(text.getAttribute("y"))).toBeGreaterThan(200);
 
-      // still a working link to excalidraw.com, wrapping the logo and text
+      // still a working link to excalidraw.com, wrapping the text
       const badge = getBadge(svg)!;
       expect(badge.getAttribute("href")).toBe(getExportAttributionUrl("svg"));
       expect(badge.getAttribute("target")).toBe("_blank");
-      expect(badge.contains(logo)).toBe(true);
-      expect(badge.contains(getBadgeText(svg))).toBe(true);
+      expect(badge.contains(text)).toBe(true);
       // hovering it shows a tooltip
       expect(badge.querySelector("title")!.textContent).toBe(
         EXPORT_ATTRIBUTION_LINK_TITLE,
@@ -153,9 +161,21 @@ describe("export attribution badge", () => {
       expect(EXPORT_ATTRIBUTION_LINK_TITLE).toBe("Open in Excalidraw");
     });
 
-    it("never covers an element", () => {
-      // a shape in each corner: no corner is free, so it goes below
+    it("never covers an element, and never moves to another corner", () => {
+      // only the bottom-right corner is taken: it goes below, at the right,
+      // instead of using one of the three free corners
       const layout = layoutExportAttribution({
+        width: 520,
+        height: 320,
+        exportPadding: 10,
+        obstacles: [[410, 210, 510, 310]],
+      });
+      expect(layout.placement).toBe("below");
+      expect(layout.y).toBeGreaterThan(310);
+      expect(layout.x + layout.badgeWidth).toBe(layout.width - 10);
+
+      // an empty bottom-right corner is used, flush with the drawing's edges
+      const free = layoutExportAttribution({
         width: 520,
         height: 320,
         exportPadding: 10,
@@ -163,34 +183,14 @@ describe("export attribution badge", () => {
           [10, 10, 110, 110],
           [410, 10, 510, 110],
           [10, 210, 110, 310],
-          [410, 210, 510, 310],
         ],
       });
-      expect(layout.placement).toBe("below");
-      expect(layout.y).toBeGreaterThan(310);
-
-      // an empty top-right corner is used before falling back
-      const withFreeCorner = layoutExportAttribution({
-        width: 520,
-        height: 320,
-        exportPadding: 10,
-        obstacles: [
-          [10, 10, 110, 110],
-          [10, 210, 110, 310],
-          [410, 210, 510, 310],
-        ],
-      });
-      expect(withFreeCorner.placement).toBe("top-right");
-      expect(withFreeCorner.height).toBe(320);
-      const badge = [
-        withFreeCorner.x,
-        withFreeCorner.y,
-        withFreeCorner.x + withFreeCorner.badgeWidth,
-        withFreeCorner.y + withFreeCorner.badgeHeight,
-      ];
-      // flush with the drawing's top-right edge
-      expect(badge[2]).toBe(510);
-      expect(badge[1]).toBe(10);
+      expect(free.placement).toBe("bottom-right");
+      expect(free.height).toBe(320);
+      expect(free.x + free.badgeWidth).toBe(510);
+      expect(free.y + free.badgeHeight).toBe(310);
+      // text only, no logo
+      expect(free.logoSize).toBe(0);
     });
 
     it("is faint by default, with medium and strong levels", async () => {
@@ -218,58 +218,20 @@ describe("export attribution badge", () => {
       expect(await opacityFor("strong")).toBeNull();
     });
 
-    it("center style: a large faint watermark behind the drawing", async () => {
+    it("only offers the bottom-right corner: a saved center or per-shape style falls back to it", async () => {
       expect(getDefaultAppState().exportWatermarkStyle).toBe("corner");
+      expect(EXPORT_WATERMARK_STYLES).toEqual(["corner"]);
 
-      const elements = [createRectangle(400, 200)];
-      const withoutWatermark = await exportToSvg({ elements, files: null });
-      const svg = await exportToSvg({
-        elements,
-        files: null,
-        appState: { exportWatermarkStyle: "center" },
-        exportWithAttribution: true,
-      });
-
-      // no corner badge (only the center mark); the export keeps its size
-      expect(
-        svg.querySelectorAll(
-          ".excalidraw-attribution:not(.excalidraw-attribution--center)",
-        ),
-      ).toHaveLength(0);
-      expect(svg.getAttribute("width")).toBe(
-        withoutWatermark.getAttribute("width"),
-      );
-      expect(svg.getAttribute("height")).toBe(
-        withoutWatermark.getAttribute("height"),
-      );
-
-      const link = svg.querySelector<SVGAElement>(
-        "a.excalidraw-attribution--center",
-      )!;
-      expect(link).not.toBeNull();
-      expect(link.getAttribute("href")).toBe(getExportAttributionUrl("svg"));
-      expect(link.getAttribute("opacity")).toBe("0.06");
-      expect(link.querySelector("title")!.textContent).toBe(
-        "Open in Excalidraw",
-      );
-
-      const text = link.querySelector("text")!;
-      expect(text.textContent).toBe(CENTER_WATERMARK_TEXT);
-      expect(text.getAttribute("text-anchor")).toBe("middle");
-      // centred horizontally
-      expect(Number(text.getAttribute("x"))).toBe(
-        Number(svg.getAttribute("width")) / 2,
-      );
-
-      // drawn after the background and before the elements, so it's behind
-      const children = Array.from(svg.children);
-      const background = children.find(
-        (child) => child.tagName === "rect" && child.getAttribute("x") === "0",
-      )!;
-      expect(children.indexOf(link)).toBeGreaterThan(
-        children.indexOf(background),
-      );
-      expect(children.indexOf(link)).toBeLessThan(children.length - 1);
+      for (const exportWatermarkStyle of ["center", "shapes"] as const) {
+        const svg = await exportToSvg({
+          elements: [createRectangle(400, 200)],
+          files: null,
+          appState: { exportWatermarkStyle },
+          exportWithAttribution: true,
+        });
+        expect(svg.querySelector(".excalidraw-attribution--center")).toBeNull();
+        expect(getBadgeText(svg)!.textContent).toBe(EXPORT_WATERMARK_TEXT);
+      }
     });
 
     it("keeps the mark but drops the link when the link switch is off", async () => {
@@ -313,7 +275,6 @@ describe("export attribution badge", () => {
             {
               ...getDefaultAppState(),
               exportWithAttribution: true,
-              exportWatermarkStyle: "center",
               exportAttributionLink,
             } as AppState,
             {},
@@ -331,7 +292,7 @@ describe("export attribution badge", () => {
       expect(copied[0]).toContain(
         getExportAttributionUrl("svg").replace(/&/g, "&amp;"),
       );
-      expect(copied[1]).toContain("excalidraw-attribution--center");
+      expect(copied[1]).toContain("excalidraw-attribution");
       expect(copied[1]).not.toContain("utm_source");
     });
 
@@ -382,29 +343,6 @@ describe("export attribution badge", () => {
       } as any);
       expect(pasted.elements).toHaveLength(1);
       expect(pasted.elements![0].id).toBe(rect.id);
-    });
-
-    it("center style follows the watermark level", async () => {
-      const opacityFor = async (
-        exportWatermarkIntensity: "faint" | "medium" | "strong",
-      ) => {
-        const svg = await exportToSvg({
-          elements: [createRectangle()],
-          files: null,
-          appState: {
-            exportWatermarkStyle: "center",
-            exportWatermarkIntensity,
-          },
-          exportWithAttribution: true,
-        });
-        return svg
-          .querySelector("a.excalidraw-attribution--center")!
-          .getAttribute("opacity");
-      };
-
-      expect(await opacityFor("faint")).toBe("0.06");
-      expect(await opacityFor("medium")).toBe("0.11");
-      expect(await opacityFor("strong")).toBe("0.16");
     });
 
     it("widens tiny exports so the badge fits", async () => {
@@ -505,19 +443,14 @@ describe("export attribution badge", () => {
       expect(canvas.height).toBeGreaterThan(withoutBadge.height);
     });
 
-    it("draws the center watermark without the corner badge", async () => {
-      const elements = [createRectangle()];
+    it("draws a saved center style as the corner mark", async () => {
       const canvas = await exportToCanvas({
-        elements,
+        elements: [createRectangle()],
         files: null,
         appState: { exportWatermarkStyle: "center" },
         exportWithAttribution: true,
       });
-      const withoutWatermark = await exportToCanvas({ elements, files: null });
-
-      // the center mark is drawn once, and no corner badge
-      expect(getFillTextCalls(canvas)).toEqual([CENTER_WATERMARK_TEXT]);
-      expect(canvas.height).toBe(withoutWatermark.height);
+      expect(getFillTextCalls(canvas)).toEqual([EXPORT_WATERMARK_TEXT]);
     });
   });
 

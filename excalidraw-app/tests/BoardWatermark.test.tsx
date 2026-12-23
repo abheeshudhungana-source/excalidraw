@@ -1,9 +1,6 @@
 import { Excalidraw } from "@excalidraw/excalidraw";
 import { getSceneWatermarkLayout } from "@excalidraw/excalidraw/scene/export";
-import {
-  CENTER_WATERMARK_TEXT,
-  EXPORT_WATERMARK_TEXT,
-} from "@excalidraw/excalidraw/scene/exportAttribution";
+import { EXPORT_WATERMARK_TEXT } from "@excalidraw/excalidraw/scene/exportAttribution";
 import { API } from "@excalidraw/excalidraw/tests/helpers/api";
 import {
   act,
@@ -52,7 +49,7 @@ describe("BoardWatermark (watermark on the board)", () => {
     expect(watermark()).toBeNull();
   });
 
-  it("shows the Center watermark while the toggle is on", async () => {
+  it("shows a saved Center style as the bottom-right mark", async () => {
     act(() =>
       h.setState({
         exportWithAttribution: true,
@@ -62,9 +59,11 @@ describe("BoardWatermark (watermark on the board)", () => {
     );
     addRectangle();
     await waitFor(() => expect(watermark()).not.toBeNull());
-    expect(watermark()!.dataset.style).toBe("center");
-    expect(watermark()!.textContent).toBe(CENTER_WATERMARK_TEXT);
+    expect(watermark()!.dataset.style).toBe("corner");
+    expect(watermark()!.textContent).toBe(EXPORT_WATERMARK_TEXT);
     expect(watermark()!.getAttribute("aria-hidden")).toBe("true");
+    // text only, no logo
+    expect(watermark()!.querySelector("path")).toBeNull();
   });
 
   it("shows the corner badge when the Corner style is picked", async () => {
@@ -123,16 +122,30 @@ describe("getSceneWatermarkLayout", () => {
     expect(getSceneWatermarkLayout([], "center")).toBeNull();
   });
 
-  it("centres the Center watermark on the drawing", () => {
-    const rect = API.createElement({
-      type: "rectangle",
-      x: 0,
-      y: 0,
-      width: 400,
-      height: 300,
-    });
-    const result = getSceneWatermarkLayout([rect], "center")!;
-    expect(result.style).toBe("center");
-    expect(result.sceneX).toBeCloseTo(200);
+  it("puts the mark in the bottom-right corner of the drawing", () => {
+    const rects = [
+      API.createElement({
+        type: "rectangle",
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 100,
+      }),
+      API.createElement({
+        type: "rectangle",
+        x: 0,
+        y: 200,
+        width: 100,
+        height: 100,
+      }),
+    ];
+    const result = getSceneWatermarkLayout(rects, "corner")!;
+    if (result.style !== "corner") {
+      throw new Error("expected the corner mark");
+    }
+    expect(result.layout.placement).toBe("bottom-right");
+    // right edge on the drawing's right edge, bottom edge on its bottom
+    expect(result.sceneX + result.layout.badgeWidth).toBeCloseTo(400);
+    expect(result.sceneY + result.layout.badgeHeight).toBeCloseTo(300);
   });
 });

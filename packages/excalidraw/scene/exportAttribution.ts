@@ -50,7 +50,8 @@ export const getWatermarkOpacity = (
 ) => WATERMARK_OPACITY[intensity ?? "faint"] ?? WATERMARK_OPACITY.faint;
 
 /**
- * "corner": the small badge in an empty corner (default).
+ * "corner": "MADE WITH EXCALIDRAW" in the bottom-right corner (the only
+ * style offered: the client chose the bottom-right corner on Dec 23).
  * "center": a large faint "Excalidraw" across the middle, drawn behind the
  * shapes so the drawing stays readable. No crop can remove it.
  * "shapes": a small faint "Excalidraw" inside each shape (rectangles,
@@ -58,11 +59,22 @@ export const getWatermarkOpacity = (
  */
 export type ExportWatermarkStyle = "corner" | "center" | "shapes";
 
+/**
+ * styles people can pick. The client turned down the center watermark and
+ * per-shape marks, so only the bottom-right corner is offered; the other
+ * styles' code stays for now but is never used.
+ */
 export const EXPORT_WATERMARK_STYLES: readonly ExportWatermarkStyle[] = [
   "corner",
-  "center",
-  "shapes",
 ];
+
+/** a saved style that is no longer offered falls back to the corner */
+export const resolveExportWatermarkStyle = (
+  style?: string | null,
+): ExportWatermarkStyle =>
+  (EXPORT_WATERMARK_STYLES as readonly string[]).includes(style ?? "")
+    ? (style as ExportWatermarkStyle)
+    : "corner";
 
 /** text of the large watermark behind the drawing */
 export const CENTER_WATERMARK_TEXT = "MADE WITH EXCALIDRAW";
@@ -151,11 +163,9 @@ export const getExportAttributionFontElement = (fontSize: number) =>
     y: 0,
   });
 
+/** the mark always goes in the bottom-right corner (client decision, Dec 23) */
 const CORNERS: Exclude<ExportAttributionPlacement, "below">[] = [
   "bottom-right",
-  "bottom-left",
-  "top-right",
-  "top-left",
 ];
 
 const boundsOverlap = (a: Bounds, b: Bounds) =>
@@ -163,9 +173,9 @@ const boundsOverlap = (a: Bounds, b: Bounds) =>
 
 /**
  * Takes the export size without the badge and returns the export size with
- * the badge, plus where to draw it. The badge goes in the first empty corner
- * of the drawing area (bottom-right first); if every corner has something in
- * it, the export grows and the badge sits below the drawing.
+ * the badge, plus where to draw it. The badge goes in the bottom-right corner
+ * of the drawing area; if a shape is already there, the export grows and the
+ * badge sits below the drawing, still at the right edge.
  *
  * `obstacles` are the bounds of the exported elements, in export coordinates
  * (0,0 is the top-left of the exported image).
@@ -187,11 +197,12 @@ export const layoutExportAttribution = ({
   );
   const font = getFontString({ fontFamily: FONT_FAMILY_ID, fontSize });
   const textWidth = getLineWidth(EXPORT_WATERMARK_TEXT, font);
-  const logoSize = fontSize;
-  const logoGap = Math.round(fontSize * 0.35);
+  // text only: the client asked for no logo (Dec 21)
+  const logoSize = 0;
+  const logoGap = 0;
 
   const badgeWidth = logoSize + logoGap + textWidth;
-  const badgeHeight = logoSize;
+  const badgeHeight = fontSize;
   // keep the badge off the image edge even when exporting a frame (padding 0)
   const margin = Math.max(exportPadding, 8);
   const spacing = Math.round(fontSize * 0.35);
@@ -234,7 +245,7 @@ export const layoutExportAttribution = ({
     }
   }
 
-  // every corner is taken (or the drawing is smaller than the badge):
+  // the bottom-right corner is taken (or the drawing is smaller than the badge):
   // grow the export and put the badge below the drawing
   const y = height - exportPadding + spacing;
   const nextWidth = Math.max(width, badgeWidth + margin * 2);
@@ -324,7 +335,7 @@ export const renderExportAttributionToCanvas = (
     | (Window & typeof globalThis)
     | null;
   const OwnerPath2D = ownerWindow?.Path2D;
-  if (OwnerPath2D) {
+  if (OwnerPath2D && layout.logoSize > 0) {
     const logoScale = layout.logoSize / EXCALIDRAW_LOGO_ICON_VIEWBOX;
     const logo = new OwnerPath2D(EXCALIDRAW_LOGO_ICON_PATH);
     context.save();
@@ -391,6 +402,7 @@ export const renderExportAttributionToSvg = (
 
   const logoScale = layout.logoSize / EXCALIDRAW_LOGO_ICON_VIEWBOX;
   const logo = doc.createElementNS(SVG_NS, "path");
+  const hasLogo = layout.logoSize > 0;
   logo.setAttribute("d", EXCALIDRAW_LOGO_ICON_PATH);
   logo.setAttribute(
     "transform",
@@ -403,7 +415,9 @@ export const renderExportAttributionToSvg = (
     logo.setAttribute("stroke-linejoin", "round");
     logo.setAttribute("paint-order", "stroke");
   }
-  link.appendChild(logo);
+  if (hasLogo) {
+    link.appendChild(logo);
+  }
 
   const anchor = getTextAnchor(layout);
   const text = doc.createElementNS(SVG_NS, "text");
@@ -631,7 +645,7 @@ export const areShapeWatermarksOn = (appState: {
   exportWatermarkStyle?: string;
 }) =>
   !!appState.exportWithAttribution &&
-  appState.exportWatermarkStyle === "shapes";
+  resolveExportWatermarkStyle(appState.exportWatermarkStyle) === "shapes";
 
 export type ShapeWatermarkLayout = {
   /** centre of the shape, in scene coordinates */

@@ -324,7 +324,7 @@ const ImageExportModal = ({
             }}
           />
         </ExportSetting>
-        {exportWithAttribution && (
+        {exportWithAttribution && EXPORT_WATERMARK_STYLES.length > 1 && (
           <ExportSetting
             label={t("imageExportDialog.label.watermarkStyle")}
             name="exportWatermarkStyle"

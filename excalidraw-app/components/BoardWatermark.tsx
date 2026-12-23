@@ -14,6 +14,7 @@ import {
   EXPORT_WATERMARK_TEXT,
   getCenterWatermarkOpacity,
   getWatermarkOpacity,
+  resolveExportWatermarkStyle,
 } from "@excalidraw/excalidraw/scene/exportAttribution";
 
 import "./BoardWatermark.scss";
@@ -42,14 +43,15 @@ export const BoardWatermark = () => {
   if (!exportWithAttribution || !container || !state) {
     return null;
   }
+  const style = resolveExportWatermarkStyle(state.exportWatermarkStyle);
   // per-shape marks are drawn on the canvas itself
-  if (state.exportWatermarkStyle === "shapes") {
+  if (style === "shapes") {
     return null;
   }
 
   const watermark = getSceneWatermarkLayout(
     elements,
-    state.exportWatermarkStyle === "center" ? "center" : "corner",
+    style === "center" ? "center" : "corner",
   );
   if (!watermark) {
     return null;
@@ -107,11 +109,13 @@ export const BoardWatermark = () => {
         opacity: getWatermarkOpacity(state.exportWatermarkIntensity),
       }}
     >
-      <path
-        d={EXCALIDRAW_LOGO_ICON_PATH}
-        fill={colors.logo}
-        transform={`scale(${logoScale})`}
-      />
+      {layout.logoSize > 0 && (
+        <path
+          d={EXCALIDRAW_LOGO_ICON_PATH}
+          fill={colors.logo}
+          transform={`scale(${logoScale})`}
+        />
+      )}
       <text
         x={layout.badgeWidth}
         y={layout.badgeHeight / 2 + layout.fontSize * 0.35}

@@ -7,9 +7,7 @@ import {
 } from "../scene/exportAttribution";
 
 import { API } from "./helpers/api";
-import { act, fireEvent, render, waitFor } from "./test-utils";
-
-const { h } = window;
+import { act, render, waitFor } from "./test-utils";
 
 const shapeLed = () =>
   document.querySelector<HTMLButtonElement>(
@@ -89,38 +87,17 @@ describe("per-shape watermark: SVG export", () => {
     ...extra,
   });
 
-  it("adds a linked mark to each shape that has it on, and no badge", async () => {
+  it("is no longer offered: a saved per-shape style gets the bottom-right mark instead", async () => {
     const svg = await exportToSvg(
       shapes(),
       appState() as any,
       {},
       { exportWithAttribution: true, skipInliningFonts: true },
     );
-    const marks = svg.querySelectorAll(".excalidraw-attribution--shape");
-    expect(marks).toHaveLength(2);
-    marks.forEach((m) => {
-      expect(m.tagName.toLowerCase()).toBe("a");
-      expect(m.getAttribute("href")).toContain("https://excalidraw.com/");
-      expect(m.textContent).toContain("Excalidraw");
-    });
-    expect(svg.querySelector(".excalidraw-attribution--center")).toBeNull();
-    expect(
-      svg.querySelectorAll(
-        ".excalidraw-attribution:not(.excalidraw-attribution--shape)",
-      ),
-    ).toHaveLength(0);
-  });
-
-  it("drops the link when the link switch is off", async () => {
-    const svg = await exportToSvg(
-      shapes(),
-      appState({ exportAttributionLink: false }) as any,
-      {},
-      { exportWithAttribution: true, skipInliningFonts: true },
+    expect(svg.querySelectorAll(".excalidraw-attribution--shape")).toHaveLength(
+      0,
     );
-    const marks = svg.querySelectorAll(".excalidraw-attribution--shape");
-    expect(marks).toHaveLength(2);
-    expect(svg.innerHTML).not.toContain("utm_source");
+    expect(svg.querySelectorAll("a.excalidraw-attribution")).toHaveLength(1);
   });
 
   it("adds no marks while the credit is off", async () => {
@@ -139,7 +116,7 @@ describe("per-shape watermark: style panel", () => {
     await render(<Excalidraw />);
   });
 
-  it("shows a WATERMARK LED for a selected shape and turns its mark off and on", async () => {
+  it("shows no WATERMARK LED even when a per-shape style was saved", async () => {
     const rect = API.createElement({
       type: "rectangle",
       width: 200,
@@ -150,17 +127,9 @@ describe("per-shape watermark: style panel", () => {
       API.setAppState(SHAPES_ON);
       API.setSelectedElements([rect]);
     });
-    await waitFor(() => expect(shapeLed()).not.toBeNull());
-    expect(shapeLed()!.getAttribute("aria-checked")).toBe("true");
-
-    fireEvent.click(shapeLed()!);
-    await waitFor(() =>
-      expect(h.elements[0].customData?.watermark).toBe(false),
-    );
-    expect(shapeLed()!.getAttribute("aria-checked")).toBe("false");
-
-    fireEvent.click(shapeLed()!);
-    await waitFor(() => expect(h.elements[0].customData?.watermark).toBe(true));
+    // give the panel a moment to render before checking
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(shapeLed()).toBeNull();
   });
 
   it("is hidden unless the per-shape style is on", async () => {
